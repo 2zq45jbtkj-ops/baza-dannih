@@ -1,4 +1,4 @@
-MojGolosRastetSKazhdymZanyatiem-EVT2026/* ============================================================
+/* ============================================================
    app-theme.css — единая тёмная тема в стиле приложения «СЕПТ · ДЗ».
    Только внешний вид: ни одной строки логики. Подключается последним
    в <head> index.html. Откат = удалить строку <link> и <script>.
@@ -408,3 +408,18 @@ html body.dark .vr-tr-play,html body.dark .vr-light-play{background:var(--terrac
 
 /* Скроллбары в тон */
 html body.dark *{scrollbar-color:oklch(40% 0.012 235) transparent;}
+/* ---------- Доводка после просмотра ---------- */
+/* Аватары в одном фирменном стиле вместо пастельных кружков */
+html body.dark .avatar{background:var(--bg) !important;color:var(--terracotta-dark) !important;box-shadow:var(--raised-sm);}
+html body.dark .student-item.active .avatar{box-shadow:var(--inset-sm);}
+/* События календаря: смешивание в srgb, чтобы терракота не уходила в фиолетовый */
+html body.dark .cal-ev{background:color-mix(in srgb,var(--ev-color) 24%,oklch(30% 0.012 235));}
+html body.dark .cal-ev:hover{background:color-mix(in srgb,var(--ev-color) 36%,oklch(30% 0.012 235));}
+html body.dark .cal-col-today{background:oklch(30% 0.02 43 / .4);}
+/* Оценки и статусы с цветами из разметки */
+html body.dark .dn-grade-badge[data-tier="low"],html body.dark .kb-small-btn.risk{background:var(--terracotta-bg) !important;border-color:transparent !important;color:var(--terracotta-dark) !important;}
+html body.dark .dn-grade-badge[data-tier="high"],html body.dark .kb-state-row[data-kb-state="есть"]{background:oklch(33% 0.03 165) !important;border-color:transparent !important;}
+html body.dark .kb-state-row[data-kb-state="частично"]{background:oklch(33% 0.03 75) !important;border-color:transparent !important;}
+html body.dark .rep-status-btn{filter:invert(1) hue-rotate(180deg);}
+html body.dark .rep-play-btn{background:var(--terracotta) !important;color:#fff !important;}
+html body.dark .wu-filter-chip.on{background:var(--terracotta) !important;color:#fff !important;border-color:transparent !important;}
