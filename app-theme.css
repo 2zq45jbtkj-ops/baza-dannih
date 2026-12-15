@@ -423,3 +423,107 @@ html body.dark .kb-state-row[data-kb-state="частично"]{background:oklch(
 html body.dark .rep-status-btn{filter:invert(1) hue-rotate(180deg);}
 html body.dark .rep-play-btn{background:var(--terracotta) !important;color:#fff !important;}
 html body.dark .wu-filter-chip.on{background:var(--terracotta) !important;color:#fff !important;border-color:transparent !important;}
+/* ---- Встроенные (inline) цвета из разметки → тёмная палитра ---- */
+html body.dark [style*="#231F1B"],html body.dark [style*="#231f1b"]{background:oklch(24.2% 0.012 235) !important}
+html body.dark [style*="#2A2622"],html body.dark [style*="#2a2622"]{background:oklch(27.2% 0.012 235) !important}
+html body.dark [style*="#5C544C"],html body.dark [style*="#5c544c"]{color:oklch(77% 0.012 235) !important}
+html body.dark [style*="#6E645A"],html body.dark [style*="#6e645a"]{color:oklch(60% 0.012 235) !important}
+html body.dark [style*="#8A7E74"],html body.dark [style*="#8a7e74"]{color:oklch(60.1% 0.012 235) !important}
+html body.dark [style*="#8B8177"],html body.dark [style*="#8b8177"]{color:oklch(60.9% 0.012 235) !important}
+html body.dark [style*="#9A8E82"],html body.dark [style*="#9a8e82"]{color:oklch(65.4% 0.012 235) !important}
+html body.dark [style*="#A09488"],html body.dark [style*="#a09488"]{color:oklch(67.4% 0.012 235) !important}
+html body.dark [style*="#A2968A"],html body.dark [style*="#a2968a"]{color:oklch(68% 0.012 235) !important}
+html body.dark [style*="#B8ADA1"],html body.dark [style*="#b8ada1"]{color:oklch(75.3% 0.012 235) !important}
+html body.dark [style*="#C0B5A8"],html body.dark [style*="#c0b5a8"]{color:oklch(77.9% 0.012 235) !important}
+html body.dark [style*="#C6BAAC"],html body.dark [style*="#c6baac"]{color:oklch(79.5% 0.012 235) !important}
+html body.dark [style*="#D9E4D5"],html body.dark [style*="#d9e4d5"]{border-color:oklch(36% 0.012 235) !important}
+html body.dark [style*="#E4DCD1"],html body.dark [style*="#e4dcd1"]{border-color:oklch(36% 0.012 235) !important}
+html body.dark [style*="#ECE5DB"],html body.dark [style*="#ece5db"]{border-color:oklch(36% 0.012 235) !important}
+html body.dark [style*="#EDE6DC"],html body.dark [style*="#ede6dc"]{border-color:oklch(36% 0.012 235) !important}
+html body.dark [style*="#EEF3E8"],html body.dark [style*="#eef3e8"]{background:oklch(31.8% 0.012 235) !important}
+html body.dark [style*="#EFF4ED"],html body.dark [style*="#eff4ed"]{background:oklch(31.5% 0.012 235) !important}
+html body.dark [style*="#EFF5EE"],html body.dark [style*="#eff5ee"]{background:oklch(31.3% 0.012 235) !important}
+html body.dark [style*="#F0EAE1"],html body.dark [style*="#f0eae1"]{border-color:oklch(36% 0.012 235) !important}
+html body.dark [style*="#F1E7E3"],html body.dark [style*="#f1e7e3"]{background:oklch(33.9% 0.012 235) !important}
+html body.dark [style*="#F4EEE6"],html body.dark [style*="#f4eee6"]{background:oklch(32.4% 0.012 235) !important}
+html body.dark [style*="#F6EFE2"],html body.dark [style*="#f6efe2"]{background:oklch(32.1% 0.012 235) !important}
+html body.dark [style*="#F6EFE9"],html body.dark [style*="#f6efe9"]{background:oklch(32% 0.012 235) !important}
+html body.dark [style*="#FBF8F3"],html body.dark [style*="#fbf8f3"]{background:oklch(29.8% 0.012 235) !important}
+html body.dark [style*="#FDFBF8"],html body.dark [style*="#fdfbf8"]{background:oklch(29% 0.012 235) !important}
+html body.dark [style*="#FFFFFF"],html body.dark [style*="#ffffff"]{background:oklch(28% 0.012 235) !important}
+html body.dark [style*="background: #23201D"]{background:oklch(24.6% 0.012 235) !important}
+html body.dark [style*="background: #E8D8CD"]{background:oklch(37.7% 0.012 235) !important}
+html body.dark [style*="background:#23201D"]{background:oklch(24.6% 0.012 235) !important}
+html body.dark [style*="background:#fff"]{background:oklch(28% 0.012 235) !important}
+html body.dark [style*="border: 1px solid #E8D8CD"]{border-color:oklch(36% 0.012 235) !important}
+html body.dark [style*="color: #23201D"]{color:oklch(85.2% 0.012 235) !important}
+html body.dark [style*="color:#23201D"]{color:oklch(85.2% 0.012 235) !important}
+
+/* ================= Визуальные доработки (16.12) ================= */
+
+/* 1. Компактная шапка ученика: одна строка, прилипает сверху с матовым переходом */
+html body.dark #mainArea:has(> .student-header){display:flex;flex-wrap:wrap;column-gap:12px;align-content:flex-start;}
+html body.dark #mainArea:has(> .student-header) > *{flex:1 1 100%;min-width:0;}
+html body.dark #mainArea > .tg-token-row{flex:1 1 280px;margin-bottom:14px;padding:6px 8px 6px 14px;border-radius:14px;}
+html body.dark .student-header{position:sticky;top:0;z-index:30;margin:-26px -32px 14px;padding:16px 32px 14px;align-items:center;
+  background:linear-gradient(to bottom, oklch(28% 0.012 235 / .96) 70%, oklch(28% 0.012 235 / 0));
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 82%,transparent);mask-image:linear-gradient(to bottom,#000 82%,transparent);}
+html body.dark .student-header-left{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
+html body.dark .student-header-eyebrow{order:2;font-size:11px;letter-spacing:.1em;}
+html body.dark .student-header-name{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em;}
+html body.dark .tg-token-label{font-size:10.5px;}
+html body.dark .tg-token-btn{padding:5px 10px;border-radius:9px;}
+
+/* 2. Дневник в две колонки: слева урок, справа тренд и прошлые уроки */
+html body.dark #mainArea:has(.apt-dn){max-width:none;}
+html body.dark .kb-wrap.apt-dn{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:22px;align-items:start;}
+html body.dark .kb-wrap.apt-dn > section{margin:0;}
+html body.dark .apt-dn-aside{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;display:flex;flex-direction:column;gap:18px;
+  padding:4px 10px 10px 4px;margin:-4px -10px 0 -4px;}
+html body.dark .apt-dn-aside > *{margin:0 !important;}
+/* диапазон — на всю ширину, под ним клавиатура */
+html body.dark label:has(> .dn-field-box [data-kb-dict-toggle="dnWorkLow"]){grid-column:1 / -1;}
+
+/* 3. Шкалы 1–10 одной полосой: голубой → терракота, заливка до выбранного числа */
+html body.dark div:has(> [data-dn-set-num]){gap:0 !important;flex-wrap:nowrap !important;border-radius:12px;overflow:hidden;
+  background:var(--bg);box-shadow:var(--inset-sm);padding:3px;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]{flex:1 1 0;width:auto !important;height:34px !important;border:none !important;border-radius:0 !important;
+  background:transparent !important;color:var(--muted) !important;transition:background .2s,color .2s;font-family:'Manrope',sans-serif;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:first-child{border-radius:9px 0 0 9px !important;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:last-child{border-radius:0 9px 9px 0 !important;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:hover{background:color-mix(in srgb,var(--seg) 30%,transparent) !important;color:var(--text) !important;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(1){--seg:#6C91A6;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(2){--seg:#738B9A;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(3){--seg:#7B868F;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(4){--seg:#828083;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(5){--seg:#8A7B77;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(6){--seg:#91756C;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(7){--seg:#997060;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(8){--seg:#A06A54;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(9){--seg:#A86549;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:nth-child(10){--seg:#AF5F3D;}
+html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:is([style*="background:#A8452C"],[style*="background:#4E6B3B"]),html body.dark div:has(> [data-dn-set-num]) > [data-dn-set-num]:has(~ [data-dn-set-num]:is([style*="background:#A8452C"],[style*="background:#4E6B3B"])){background:var(--seg) !important;color:#fff !important;}
+html body.dark div:has(> [data-dn-set-num]) > :is([style*="background:#A8452C"],[style*="background:#4E6B3B"]){box-shadow:inset 0 0 0 2px oklch(100% 0 0 / .35);border-radius:0 9px 9px 0 !important;}
+
+/* 4. Клавиатура диапазона */
+html body.dark .apt-piano{margin-top:10px;}
+html body.dark .apt-piano-keys{display:flex;height:74px;padding:4px;border-radius:14px;background:var(--bg);box-shadow:var(--inset-sm);}
+html body.dark .apt-key{position:relative;flex:1 1 0;margin:0 1px;border:none;border-radius:0 0 8px 8px;cursor:pointer;
+  background:oklch(88% 0.008 235);color:oklch(35% 0.012 235);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  padding:0 0 6px;font:700 11px/1.1 'Manrope',sans-serif;transition:background .15s,transform .1s;}
+html body.dark .apt-key:hover{background:oklch(94% 0.008 235);}
+html body.dark .apt-key:active{transform:translateY(1px);}
+html body.dark .apt-key.in{background:oklch(80% 0.04 235);}
+html body.dark .apt-key.lo{background:#6C91A6;color:#fff;}
+html body.dark .apt-key.hi{background:#AF5F3D;color:#fff;}
+html body.dark .apt-key-o{font-size:9px;font-weight:600;opacity:.7;margin-top:2px;}
+html body.dark .apt-bk{position:absolute;top:0;right:-7px;width:12px;height:42px;z-index:2;border-radius:0 0 4px 4px;
+  background:oklch(22% 0.012 235);box-shadow:0 2px 3px oklch(10% 0.01 235 / .5);pointer-events:none;}
+html body.dark .apt-piano-hint{margin-top:6px;font-size:11.5px;color:var(--muted);}
+
+/* Встроенные цвета разметки: тексты, которые остались тёмными на тёмном */
+html body.dark [style*="#EEF3E8"]{color:oklch(80% 0.07 145) !important;border-color:oklch(45% 0.05 145) !important;}
+html body.dark [style*="#EFF4ED"]{color:oklch(80% 0.07 145) !important;}
+html body.dark [style*="#F6EFE2"]{color:oklch(80% 0.08 75) !important;}
+html body.dark .rep-status-btn{filter:none;}
