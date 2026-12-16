@@ -245,6 +245,7 @@ async function calLzSync(force){
     } else {
       calLz.err = r && r.error === 'no_credentials' ? 'не задан вход в кабинет школы'
         : r && r.error === 'login_failed' ? 'школа не пустила с этим логином/паролем'
+        : r && r.error === 'rate_limited' ? 'школа временно заблокировала вход за частые попытки, подожди 15 минут'
         : (r && (r.message || r.error)) || 'ошибка';
     }
   }catch(e){ calLz.err = String(e.message || e); }

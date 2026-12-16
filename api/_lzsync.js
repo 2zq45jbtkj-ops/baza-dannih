@@ -16,8 +16,12 @@
 const { query } = require('./_db');
 
 const BASE = 'https://school-lz.ru/teacher/api.php';
+// Ставка на сессию: куки кабинета живут долго (remember:true), поэтому
+// между синками держим их в памяти тёплой функции и логинимся заново,
+// только если overview ответил 401.
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
 const MIN_GAP_MS = 10 * 60 * 1000;
+const warmJar = {};
 
 function cookiesFrom(resp, jar) {
   const list = typeof resp.headers.getSetCookie === 'function'
@@ -50,26 +54,20 @@ async function lzFetch(path, jar, opts) {
   return { status: r.status, text, json };
 }
 
-// Точные имена полей формы tlogin не записаны — пробуем распространённые
-// варианты по очереди, пока overview не начнёт отдавать lessons[].
+// Вход — как форма «Логин/пароль» кабинета: POST api.php?a=plogin, JSON,
+// заголовок X-LZ:1. У школы лимит попыток (429 на ~15 минут), поэтому
+// ровно ОДНА попытка за синк, без перебора вариантов.
 async function login(jar) {
-  const L = process.env.LZ_LOGIN, P = process.env.LZ_PASSWORD;
-  const variants = [
-    { ct: 'application/json', body: JSON.stringify({ login: L, password: P }) },
-    { ct: 'application/x-www-form-urlencoded', body: new URLSearchParams({ login: L, password: P }).toString() },
-    { ct: 'application/json', body: JSON.stringify({ email: L, password: P }) },
-    { ct: 'application/x-www-form-urlencoded', body: new URLSearchParams({ email: L, password: P }).toString() },
-    { ct: 'application/json', body: JSON.stringify({ phone: L, password: P }) },
-    { ct: 'application/json', body: JSON.stringify({ login: L, pass: P }) }
-  ];
-  const tried = [];
-  for (const v of variants) {
-    const r = await lzFetch('?a=tlogin', jar, { method: 'POST', body: v.body, headers: { 'Content-Type': v.ct } });
-    tried.push(r.status + ' ' + r.text.slice(0, 120).replace(/\s+/g, ' '));
-    const ov = await lzFetch('?a=overview', jar);
-    if (ov.json && Array.isArray(ov.json.lessons)) return { ok: true, overview: ov.json };
-  }
-  return { ok: false, tried };
+  const r = await lzFetch('?a=plogin', jar, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-LZ': '1' },
+    body: JSON.stringify({ login: process.env.LZ_LOGIN, password: process.env.LZ_PASSWORD, remember: true })
+  });
+  if (r.status === 429) return { ok: false, error: 'rate_limited', retryAfter: r.json && r.json.retry_after };
+  if (r.status < 200 || r.status >= 400) return { ok: false, error: 'login_failed', status: r.status };
+  const ov = await lzFetch('?a=overview', jar);
+  if (ov.json && Array.isArray(ov.json.lessons)) return { ok: true, overview: ov.json };
+  return { ok: false, error: 'overview_failed', status: ov.status, sample: ov.text.slice(0, 160) };
 }
 
 const toMin = (t) => {
@@ -102,15 +100,20 @@ async function runSync(force) {
   // Отметку ставим заранее, чтобы параллельные открытия календаря не долбили студию.
   await setMark(Date.now(), 'идёт синк');
 
-  const jar = {};
   let res;
-  try { res = await login(jar); } catch (e) {
+  try {
+    if (Object.keys(warmJar).length) {
+      const ov = await lzFetch('?a=overview', warmJar);
+      if (ov.json && Array.isArray(ov.json.lessons)) res = { ok: true, overview: ov.json };
+    }
+    if (!res) { for (const k of Object.keys(warmJar)) delete warmJar[k]; res = await login(warmJar); }
+  } catch (e) {
     await setMark(Date.now(), 'ошибка сети: ' + (e.message || e));
     return { ok: false, error: 'network', message: String(e.message || e) };
   }
   if (!res.ok) {
-    await setMark(Date.now(), 'вход не удался');
-    return { ok: false, error: 'login_failed', tried: res.tried };
+    await setMark(Date.now(), 'вход не удался: ' + res.error);
+    return Object.assign({ ok: false }, res);
   }
 
   const today = new Date(Date.now() + 5 * 3600 * 1000); // местная дата (+05:00)
