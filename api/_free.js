@@ -12,6 +12,24 @@
 const { query } = require('./_db');
 const { randomUUID } = require('crypto');
 const { sendTelegramMessage } = require('./_telegram');
+const auth = require('./_auth');
+
+// Ключ бота может жить только в приложении (your-vocal) — тогда шлём через его
+// hw-admin action:notify, как «Уведомить ученика» в api/_conflicts.js.
+async function tgSend(to, text) {
+  if (process.env.TELEGRAM_BOT_TOKEN) {
+    const t = await sendTelegramMessage(to, text);
+    if (t && t.ok) return t;
+  }
+  try {
+    const r = await fetch('https://your-vocal.vercel.app/api/hw-admin', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Site-Auth': auth.teacherToken() },
+      body: JSON.stringify({ action: 'notify', to: String(to), text })
+    });
+    return await r.json();
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+}
 
 const BOT = 'your_vocal_teacher_bot';
 const ROW = 8;
@@ -43,7 +61,7 @@ async function ensureCols() {
 
 async function sendWelcome(s) {
   if (!s.tg_id || s.free_welcome_at) return { sent: false };
-  const r = await sendTelegramMessage(String(s.tg_id), welcomeText(s, s.free_welcome_text));
+  const r = await tgSend(String(s.tg_id), welcomeText(s, s.free_welcome_text));
   if (r && r.ok) {
     await query('UPDATE students SET free_welcome_at = now() WHERE id = $1', [s.id]);
     return { sent: true };
