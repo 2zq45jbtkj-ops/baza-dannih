@@ -360,7 +360,7 @@ module.exports = async (req, res) => {
     // ровно 12 serverless-функций — потолок тарифа. Тот же приём, что и у
     // hw-reminder: ветка по ?part=, а не новый файл. Стоит ПОСЛЕ
     // requireTeacher: в событиях лежат имена учеников.
-    if (part === 'calendar') {
+    if (part === 'app') { await require('./_appsync').handleApp(req, res, url); return; } if (part === 'calendar') {
       await handleCalendar(req, res, url);
       return;
     }
