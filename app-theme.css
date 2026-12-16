@@ -650,3 +650,16 @@ html body.dark #tabContent{min-height:70vh;}
 html body.dark #tabContent.apt-tabin>*{animation:aptTabIn .22s ease both;}
 @keyframes aptTabIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html body.dark #tabContent.apt-tabin>*{animation:none}}
+
+/* Заголовки групп списка (16.12): ровные строки одной высоты, стрелка одна и та же
+   и поворачивается, «Личное» отделено тонкой линией, а не лишним отступом. */
+html body.dark .sb-group{margin:0 0 6px;}
+html body.dark .sb-head{min-height:38px;padding:0 12px;border-radius:12px;align-items:center;transition:background .15s,color .15s;}
+html body.dark .sb-group.closed .sb-head{background:oklch(30% 0.012 235 / .55);box-shadow:var(--raised-sm, 0 2px 6px rgba(0,0,0,.25));}
+html body.dark .sb-group:not(.closed) .sb-head{margin-bottom:4px;}
+html body.dark .sb-caret{font-size:0;width:16px;height:16px;flex:none;display:inline-block;
+  background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3.5l4.5 4.5L6 12.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3.5l4.5 4.5L6 12.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  transform:rotate(90deg);transition:transform .2s ease;}
+html body.dark .sb-group.closed .sb-caret{transform:none;}
+html body.dark .sb-personal{margin-top:10px;padding-top:12px;border-top:1px solid oklch(36% 0.012 235 / .6);}
