@@ -128,22 +128,30 @@ async function runSync(force) {
     if (day < from || day > to) continue;
     const s = toMin(l.time), e = toMin(l.end) != null ? toMin(l.end) : (s != null && l.minutes ? s + Number(l.minutes) : null);
     if (s == null || e == null || e <= s) continue;
-    const names = (l.students || []).map((x) => String(x.name || '').trim()).filter(Boolean);
+    // «Онлайн Ельсукова Валерия Николаевна» → «Ельсукова Валерия (онлайн)»: в блоке календаря мало места.
+    const names = (l.students || []).map((x) => {
+      let n = String(x.name || '').trim(); const onl = /^Онлайн\s+/i.test(n);
+      n = n.replace(/^Онлайн\s+/i, '').split(/\s+/).slice(0, 2).join(' ');
+      return n ? n + (onl ? ' (онлайн)' : '') : '';
+    }).filter(Boolean);
     const who = names.length ? names.join(', ') : (l.group || (l.trial ? 'Пробный' : ''));
     const title = ('ЛЗ' + (who ? ': ' + who : '')) + (l.pass ? ' (перенос/пропуск)' : '');
     const note = [l.discipline, l.trial ? 'пробный' : '', l.pass ? 'перенос или пропуск в HolliHop' : '']
       .filter(Boolean).join(' · ');
-    const ext = 'lz:' + l.unit;
+    // unit в HolliHop — это запись ученика (одна на все недели), а не урок:
+    // отдельный урок = unit + дата + время начала.
+    const key = l.unit + ':' + day + ':' + s;
+    const ext = 'lz:' + key;
     seen.push(ext);
     await query(
       `INSERT INTO calendar_events (id, student_id, source, title, day, start_min, end_min, location, note,
                                     repeat_weekly, external_id, canceled, updated_at)
        VALUES ($1, NULL, 'studio', $2, $3, $4, $5, $6, $7, false, $8, $9, now())
        ON CONFLICT (source, external_id) WHERE external_id IS NOT NULL DO UPDATE SET
-         title = EXCLUDED.title, day = EXCLUDED.day, start_min = EXCLUDED.start_min,
+         title = EXCLUDED.title, start_min = EXCLUDED.start_min,
          end_min = EXCLUDED.end_min, location = EXCLUDED.location, note = EXCLUDED.note,
          canceled = EXCLUDED.canceled, updated_at = now()`,
-      ['lz' + l.unit, title, day, s, e, String(l.room || '').trim(), note, ext, !!l.pass]
+      ['lz:' + key, title, day, s, e, String(l.room || '').trim(), note, ext, !!l.pass]
     );
     upserted++;
   }
