@@ -156,7 +156,7 @@ loadMarks(); loadToday();
 setInterval(function(){ if(Date.now()-todayAt > 5*60000) loadToday(); }, 60000);
 document.addEventListener('aps-sum', function(){ paint(true); });
 var t=null;
-new MutationObserver(function(){ if(t) return; t=requestAnimationFrame(function(){ t=null; paint(false); }); })
+new MutationObserver(function(){ if(t) return; t=setTimeout(function(){ t=null; paint(false); }, 30); })
 .observe(document.body,{childList:true,subtree:true});
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
