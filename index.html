@@ -923,7 +923,7 @@ body.dark .wu-filter-chip.on{border-color:#EFE9E3;background:#EFE9E3;color:#2320
 .cal-modal-foot-right{display:flex;gap:8px;}
 .cal-modal-err{color:var(--terracotta-dark);font-size:12.5px;min-height:16px;}
 </style>
-<link rel="stylesheet" href="/app-theme.css"><script src="/app-theme.js"></script>
+<link rel="stylesheet" href="/app-theme.css"><script src="/app-theme.js"></script><script src="/app-sync.js" defer></script>
 </head>
 <body>
 
@@ -4540,8 +4540,8 @@ function dnFormHtml(s, draft){
         ];
     const level = DN_LEVEL_DATA.find(l=>l.code===draft.level) || DN_LEVEL_DATA[0];
     state.kbDicts.dnHwTopic.core = catalogNames((draft.level||'').replace('Уровень ','').trim() || 'A');
-    const doneTotal = 5, doneNum = 3;
-    const donePercent = Math.round(doneNum/doneTotal*100);
+    const _hwW = (function(){ const seen = {}; ((dnCache(s).lessons)||[]).forEach(l => (l.hwItems||[]).forEach(it => { if(it && it.due) seen[(it.title||'')+'|'+it.due] = { d: String(it.due).slice(0,10), ok: /выполнен/i.test(String(it.status||'')) }; })); const t = new Date(), iso = x => new Date(x.getTime() - x.getTimezoneOffset()*6e4).toISOString().slice(0,10); const to = iso(t), from = iso(new Date(t.getTime() - 7*864e5)); return Object.values(seen).filter(x => x.d >= from && x.d <= to); })(); const doneTotal = _hwW.length, doneNum = _hwW.filter(x => x.ok).length;
+    const donePercent = (doneTotal ? Math.round(doneNum/doneTotal*100) : 0);
     const dueLatest = draft.assigned.length ? draft.assigned.map(h=>h.due).slice().sort()[0] : null;
     return `
       <section style="background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px;">
