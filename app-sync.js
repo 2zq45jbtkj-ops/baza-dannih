@@ -11,7 +11,7 @@
 (function(){
 var API = '/api/lessons?part=app';
 var CAT = { lecture:'Лекция', song:'Песня', warmup:'Распевки', karaoke:'Караоке' };
-var sum = null, sumAt = 0, perStudent = {}, loading = {}, openReply = {};
+var sum = null, sumAt = 0, perStudent = {}, loading = {}, openReply = {}, expanded = {};
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function ruDate(d){ if(!d) return ''; var x=new Date(d); if(isNaN(x)) return String(d).slice(0,10); return ('0'+x.getDate()).slice(-2)+'.'+('0'+(x.getMonth()+1)).slice(-2)+(x.getFullYear()!==new Date().getFullYear()?'.'+x.getFullYear():''); }
@@ -64,16 +64,16 @@ else media='<a class="aps-file" href="'+esc(it.src)+'" target="_blank" rel="noop
 var body = it.body ? '<div class="aps-body">'+esc(it.body).replace(/\n/g,'<br>')+'</div>' : '';
 var reply = it.reply ? '<div class="aps-reply-was"><b>Твой ответ:</b> '+esc(it.reply).replace(/\n/g,'<br>')+'</div>' : '';
 var lesson = it.topic ? (it.lessonNo ? 'урок '+esc(it.lessonNo)+' · ' : '')+esc(it.topic) : '';
-var isNew = it.status==='new';
+var isNew = it.status==='new'; var full = isNew || expanded[it.id];
 return '<div class="aps-item'+(isNew?' new':'')+'" data-aps-id="'+esc(it.id)+'">'
 + '<div class="aps-item-head"><span class="aps-cat aps-cat-'+esc(it.cat)+'">'+(CAT[it.cat]||esc(it.cat))+'</span>'
 + '<span class="aps-title">'+esc(it.title||'Сдача')+'</span>'
 + '<span class="aps-when">'+ruDate(it.at)+' '+ruTime(it.at)+'</span></div>'
 + (lesson?'<div class="aps-lesson">'+lesson+'</div>':'')
-+ body + media + reply
++ (full ? body + media + reply : '')
 + '<div class="aps-actions">'
 + '<button type="button" class="aps-btn'+(isNew?' primary':'')+'" data-aps-act="'+(isNew?'check':'uncheck')+'">'+(isNew?'✓ Проверено':'Вернуть в новые')+'</button>'
-+ (it.canReply?'<button type="button" class="aps-btn" data-aps-act="replyOpen">Ответить в бот</button>':'')
++ (!isNew?'<button type="button" class="aps-btn" data-aps-act="toggle">'+(full?'Свернуть':'Развернуть')+'</button>':'') + (it.canReply?'<button type="button" class="aps-btn" data-aps-act="replyOpen">Ответить в бот</button>':'')
 + '</div>'
 + (openReply[it.id] ? '<div class="aps-reply"><textarea class="aps-ta" rows="3" placeholder="Комментарий ученику — придёт ему в Telegram от бота"></textarea>'
 + '<button type="button" class="aps-btn primary" data-aps-act="replySend">Отправить</button></div>' : '')
@@ -108,7 +108,7 @@ html = mentorHtml(c.d.mentor)
 + items.map(itemHtml).join(''));
 var head = '<span class="aps-count">'+(fresh?fresh+' на проверку':'всё проверено')+'</span>';
 }
-var sig = sid+'|'+(c?c.at:0)+'|'+JSON.stringify(openReply);
+var sig = sid+'|'+(c?c.at:0)+'|'+JSON.stringify(openReply)+JSON.stringify(expanded);
 var box = document.getElementById('apsDiary');
 if(box && box.parentNode===aside && box.dataset.sig===sig) return;
 if(!box){ box=document.createElement('section'); box.id='apsDiary'; box.className='aps-card'; }
@@ -131,9 +131,9 @@ var sid = state.activeStudentId, act = b.dataset.apsAct, item = b.closest('[data
 function done(){ loadStudent(sid, true); loadSummary(true); }
 function fail(err){ alert('Не получилось: '+(err && err.message || err)); b.disabled=false; }
 if(act==='refresh'){ loadStudent(sid,true); loadSummary(true); return; }
-if(act==='replyOpen'){ openReply[id] = !openReply[id]; paint(); return; }
+if(act==='toggle'){ expanded[id] = !expanded[id]; paint(); return; } if(act==='replyOpen'){ openReply[id] = !openReply[id]; paint(); return; }
 b.disabled = true;
-if(act==='check' || act==='uncheck'){ apiSend(API,'POST',{action:act,id:id}).then(done,fail); return; }
+if(act==='check' || act==='uncheck'){ delete expanded[id]; apiSend(API,'POST',{action:act,id:id}).then(done,fail); return; }
 if(act==='checkAll'){ apiSend(API,'POST',{action:'checkAll',studentId:sid}).then(done,fail); return; }
 if(act==='replySend'){
 var t = item.querySelector('.aps-ta').value.trim();
