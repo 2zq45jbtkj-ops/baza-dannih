@@ -353,6 +353,8 @@ module.exports = async (req, res) => {
     // Крон-ручка, а не CRUD: проверяется до всего остального и не трогает
     // ни studentId, ни тело запроса. См. runHomeworkReminders выше.
     if (part === 'hw-reminder') {
+      // 16.12: заодно привязать ждущие бесплатные приглашения (api/_free.js)
+      try { await require('./_free').resolvePending(); } catch (e) { console.error('free resolve:', e.message); }
       await runHomeworkReminders(req, res);
       return;
     }

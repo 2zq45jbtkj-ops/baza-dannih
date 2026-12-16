@@ -13,7 +13,12 @@ function rowToJson(row) {
     packageSize: row.package_size,
     packageStartDate: row.package_start_date,
     telegramToken: row.telegram_token || null,
-    createdAt: row.created_at
+    createdAt: row.created_at,
+    free: !!row.free,
+    tgId: row.tg_id != null ? String(row.tg_id) : null,
+    inviteUsername: row.invite_username || null,
+    studioName: row.studio_name || null,
+    freeWelcomeAt: row.free_welcome_at || null
   };
 }
 
@@ -49,6 +54,14 @@ module.exports = async (req, res) => {
       res.status(200).json(await require('./_find').find(mq.get('find')));
       return;
     }
+    // 16.12: бесплатный доступ к приложению по никнейму (api/_free.js)
+    if (mq.get('invite') && req.method === 'POST') {
+      let ib = req.body;
+      if (!ib || typeof ib === 'string') { try { ib = JSON.parse(ib || '{}'); } catch (e) { ib = {}; } }
+      const out = await require('./_free').invite(ib || {});
+      res.status(out.status).json(out.error ? { error: out.error } : { student: rowToJson(out.student), found: out.found, welcome: out.welcome });
+      return;
+    }
     if (mq.get('merge')) {
       const merge = require('./_merge');
       if (mq.get('merge') === 'preview') {
@@ -64,6 +77,8 @@ module.exports = async (req, res) => {
       }
     }
     if (req.method === 'GET') {
+      // приглашения, которые ждали, пока человек нажмёт Start в боте
+      try { await require('./_free').resolvePending(); } catch (e) { console.error('free resolve:', e.message); }
       const r = await query('SELECT * FROM students ORDER BY created_at ASC, id ASC', []);
       res.status(200).json({ students: r.rows.map(rowToJson) });
       return;
@@ -104,6 +119,8 @@ module.exports = async (req, res) => {
       let i = 1;
       if (b.name !== undefined && String(b.name).trim()) { sets.push(`name = $${i++}`); values.push(String(b.name).trim()); }
       if (b.status !== undefined) { sets.push(`status = $${i++}`); values.push(b.status); }
+      if (b.free !== undefined) { sets.push(`free = $${i++}`); values.push(!!b.free); }
+      if (b.studioName !== undefined) { sets.push(`studio_name = $${i++}`); values.push(String(b.studioName || '').trim() || null); }
       if (b.schedule !== undefined) { sets.push(`schedule = $${i++}`); values.push(b.schedule); }
       if (b.scheduleFormat !== undefined) { sets.push(`schedule_format = $${i++}`); values.push(b.scheduleFormat || null); }
       if (b.trialNote !== undefined) { sets.push(`trial_note = $${i++}`); values.push(b.trialNote || null); }

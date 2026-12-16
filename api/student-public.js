@@ -695,5 +695,7 @@ async function buildCabinet(student, hwRows) {
     return { lessonDate: date, state: done ? 'ok' : (open ? 'now' : 'no') };
   });
 
+  // 16.12: бесплатный доступ — ∞ и ряды по 8 точек (api/_free.js)
+  if (student.free && student.invite_username) await require('./_free').cabinet(student, out, teacherToday(), teacherNowMin());
   return out;
 }

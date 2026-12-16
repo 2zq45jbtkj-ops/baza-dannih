@@ -663,3 +663,6 @@ html body.dark .sb-caret{font-size:0;width:16px;height:16px;flex:none;display:in
   transform:rotate(90deg);transition:transform .2s ease;}
 html body.dark .sb-group.closed .sb-caret{transform:none;}
 html body.dark .sb-personal{margin-top:10px;padding-top:12px;border-top:1px solid oklch(36% 0.012 235 / .6);}
+/* 16.12: «Бесплатно · приложение» — кнопка «Открыть доступ по никнейму» */
+.sb-invite{display:block;width:calc(100% - 16px);margin:6px 8px 10px;padding:9px 10px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;text-align:center;cursor:pointer;}
+.sb-invite:hover{color:var(--text);border-color:var(--muted);}

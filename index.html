@@ -1774,12 +1774,14 @@ async function syncStudentsFromServer(){
         if(srv.telegramToken) loc.telegramToken = srv.telegramToken;
         loc.packageSize = srv.packageSize;
         loc.packageStartDate = srv.packageStartDate;
+        loc.free = !!srv.free; loc.inviteUsername = srv.inviteUsername || null; loc.tgId = srv.tgId || null; loc.studioName = srv.studioName || null; loc.freeWelcomeAt = srv.freeWelcomeAt || null;
         return loc;
       }
       return {
         id: srv.id, name: srv.name, status: srv.status,
         telegramToken: srv.telegramToken || null,
         packageSize: srv.packageSize, packageStartDate: srv.packageStartDate,
+        free: !!srv.free, inviteUsername: srv.inviteUsername || null, tgId: srv.tgId || null, studioName: srv.studioName || null, freeWelcomeAt: srv.freeWelcomeAt || null,
         org: { schedule:'—', scheduleFormat: srv.scheduleFormat || '', format:'Онлайн', source:'Прочее', freq: srv.schedule || '' },
         trialNote: srv.trialNote || '',
         voice: { type:'', vibrato:'', breathType:'', support:'', attack:'', larynx:'' },

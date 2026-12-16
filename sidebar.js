@@ -56,13 +56,14 @@ return ids;
 }
 
 var GROUPS = [
-{ k:'today', t:'Сегодня' }, { k:'mentor', t:'Наставничество' }, { k:'active', t:'Индивидуальные' },
+{ k:'today', t:'Сегодня' }, { k:'mentor', t:'Наставничество' }, { k:'free', t:'Бесплатно · приложение' }, { k:'active', t:'Индивидуальные' },
 { k:'trial', t:'Пробные' }, { k:'paused', t:'Пауза' }, { k:'done', t:'Завершили' }, { k:'personal', t:'Личное' }
 ];
 function groupOf(s, ment){
 if(personal.indexOf(s.id)>=0) return 'personal';
 if(today[s.id]!=null) return 'today';
 if(ment[s.id]) return 'mentor';
+if(s.free && s.inviteUsername) return 'free';
 if(s.status==='trial') return 'trial';
 if(s.status==='paused') return 'paused';
 if(s.status==='done') return 'done';
@@ -83,7 +84,7 @@ var buckets = {}; GROUPS.forEach(function(g){ buckets[g.k]=[]; });
 items.forEach(function(el){ var s=byId[el.dataset.id]; if(s) buckets[groupOf(s, ment)].push(el); });
 var frag = document.createDocumentFragment();
 GROUPS.forEach(function(g){
-var list = buckets[g.k]; if(!list.length && !(dragging && DROP[g.k])) return;
+var list = buckets[g.k]; if(!list.length && !(dragging && DROP[g.k]) && g.k!=='free') return;
 if(g.k==='today') list.sort(function(a,b){ return today[a.dataset.id]-today[b.dataset.id]; });
 var box = document.createElement('div'); box.className='sb-group sb-'+g.k+(collapsed[g.k]&&!dragging?' closed':'')+(dragging?(DROP[g.k]?' sb-drop':' sb-nodrop'):''); box.dataset.sbKey=g.k;
 var h = document.createElement('button'); h.type='button'; h.className='sb-head'; h.dataset.sbGroup=g.k;
@@ -94,12 +95,14 @@ list.forEach(function(el){
 var s = byId[el.dataset.id];
 var st = el.querySelector('.s-status');
 if(st && g.k==='today' && !st.dataset.sbDone){ st.dataset.sbDone='1'; st.textContent = 'урок в '+hm(today[s.id])+' · '+st.textContent; }
+if(st && g.k==='free' && !st.dataset.sbFree){ st.dataset.sbFree='1'; st.textContent = '∞ · @'+s.inviteUsername+(s.tgId?'':' · ждёт Start в боте'); }
 if(st && ment[s.id]==='receipt_sent' && !st.dataset.sbChk){ st.dataset.sbChk='1'; st.textContent = 'чек на проверке · '+st.textContent; }
 var f = el.querySelector('.sb-flag');
 if(flags[s.id]!==undefined){ if(!f){ f=document.createElement('span'); f.className='sb-flag'; el.insertBefore(f, el.querySelector('.aps-marks')); } f.title='Вернуться: '+(flags[s.id]||'без заметки'); }
 else if(f) f.remove();
 body.appendChild(el);
 });
+if(g.k==='free' && !dragging){ var ib=document.createElement('button'); ib.type='button'; ib.className='sb-invite'; ib.dataset.sbInvite='1'; ib.textContent='+ Открыть доступ по никнейму'; body.appendChild(ib); }
 if(dragging && !list.length){ var ph=document.createElement('div'); ph.className='sb-ph'; ph.textContent='перетащи сюда'; body.appendChild(ph); } box.appendChild(body);
 frag.appendChild(box);
 });
@@ -135,11 +138,28 @@ var t = null;
 ta.addEventListener('input', function(){ flags[id] = ta.value; clearTimeout(t); t = setTimeout(function(){ saveMarks(); paintList(true); }, 600); });
 }
 
+/* ---- 16.12: бесплатный доступ к приложению по никнейму (api/_free.js) ---- */
+function inviteFree(){
+var u = prompt('Никнейм в Telegram (например @ivan_petrov).\nЧеловек получит бесплатный доступ к приложению: темы как у всех, вместо абонемента ∞.');
+if(!u || !u.trim()) return;
+var n = prompt('Имя для карточки (можно оставить пустым — возьму из Telegram):') || '';
+var lz = prompt('Фамилия в расписании студии ЛЗ, если ходит в студию (чтобы уроки шли в точки посещаемости). Можно пусто:') || '';
+apiSend('/api/students?invite=1','POST',{ username:u, name:n, studioName:lz }).then(function(r){
+var s = r.student, w = r.welcome || {};
+var msg = !r.found ? 'Готово. @'+s.inviteUsername+' ещё не нажимал Start в боте — как только нажмёт, доступ привяжется и бот сам пришлёт ему ссылку на приложение.'
+: (w.sent ? 'Готово. Бот отправил '+s.name+' приветствие со ссылкой на приложение.' : 'Доступ открыт, но приветствие не ушло: '+(w.error||'бот не смог написать')+'.');
+alert(msg);
+try{ syncStudentsFromServer(); }catch(x){}
+}).catch(function(err){ alert('Не получилось: '+(err&&err.message||err)); });
+}
+
 function paint(force){ if(!loaded) return; try{ paintList(force); }catch(e){} try{ paintCard(); }catch(e){} }
 
 document.addEventListener('click', function(e){
 var g = e.target.closest('[data-sb-group]');
 if(g){ e.preventDefault(); e.stopPropagation(); var k=g.dataset.sbGroup; collapsed[k]=!collapsed[k]; try{ localStorage.setItem('sb_collapsed', JSON.stringify(collapsed)); }catch(x){} paint(true); return; }
+var iv = e.target.closest('[data-sb-invite]');
+if(iv){ e.preventDefault(); e.stopPropagation(); inviteFree(); return; }
 var b = e.target.closest('[data-sb-act]'); if(!b) return;
 e.preventDefault(); e.stopPropagation();
 var id = state.activeStudentId, a = b.dataset.sbAct;
