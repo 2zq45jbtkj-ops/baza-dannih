@@ -43,6 +43,8 @@ const calState = {
   loading: false,
   error: null,
   editing: null,     // черновик события в модалке, либо null
+  conflicts: [],     // накладки на 90 дней вперёд (с сервера, part=conflicts)
+  notify: null,      // {id, oldDay, oldStart, name} — после переноса урока ученика
   tick: null         // id интервала, двигающего бегунок
 };
 
@@ -206,6 +208,7 @@ async function calLoad(){
   try{
     const r = await apiGet('/api/lessons?part=calendar&from=' + from + '&to=' + to);
     calState.events = (r && r.events) || [];
+    try{ const c = await apiGet('/api/lessons?part=conflicts'); calState.conflicts = (c && c.conflicts) || []; }catch(e){}
   } catch(err){
     calState.error = String(err.message || err);
     calState.events = [];
@@ -250,6 +253,46 @@ async function calLzSync(force){
     }
   }catch(e){ calLz.err = String(e.message || e); }
   calLz.busy = false; calLzPaintBtn();
+}
+
+/* ---------- накладки ---------- */
+function calIsClash(ev){
+  const day = ev._day || ev.day;
+  return (calState.conflicts || []).some(c => c.day === day && (c.a.id === ev.id || c.b.id === ev.id));
+}
+const CAL_DOW_SHORT = ['вс','пн','вт','ср','чт','пт','сб'];
+function calClashBarHTML(){
+  const list = calState.conflicts || [];
+  if(!list.length) return '';
+  const items = list.slice(0, 6).map(c => {
+    const dt = new Date(c.day + 'T00:00:00');
+    return `<span class="cal-clash-item" data-clash-day="${calEsc(c.day)}">${CAL_DOW_SHORT[dt.getDay()]} ${c.day.slice(8,10)}.${c.day.slice(5,7)}: `
+      + `${calHM(c.a.start)}–${calHM(c.a.end)} ${calEsc(c.a.name)} ⟷ ${calHM(c.b.start)}–${calHM(c.b.end)} ${calEsc(c.b.name)}</span>`;
+  }).join('');
+  return `<div class="cal-clash-bar"><b>⚠️ ${list.length === 1 ? 'Накладка в расписании' : 'Накладки в расписании: ' + list.length}</b>`
+    + ` — на 3 месяца вперёд. Нажми, чтобы открыть неделю.${items}${list.length > 6 ? `<span>…и ещё ${list.length - 6}</span>` : ''}</div>`;
+}
+
+/* ---------- «Уведомить ученика» после переноса ---------- */
+function calNotifyBarHTML(){
+  const n = calState.notify;
+  if(!n) return '';
+  const dt = new Date(n.newDay + 'T00:00:00');
+  const when = `${CAL_DOW_SHORT[dt.getDay()]} ${n.newDay.slice(8,10)}.${n.newDay.slice(5,7)} в ${calHM(n.newStart)}`;
+  if(n.status === 'sent') return `<div class="cal-notify-bar">✅ ${calEsc(n.name)} получил(а) сообщение о переносе на ${when}.<button class="cal-btn" id="calNotifySkip">Закрыть</button></div>`;
+  return `<div class="cal-notify-bar">Урок ${calEsc(n.name)} перенесён на ${when}.${n.status ? ' <span style="color:#F08A86">' + calEsc(n.status) + '</span>' : ''}`
+    + `<button class="cal-btn cal-btn-primary" id="calNotifySend">Уведомить ученика</button><button class="cal-btn" id="calNotifySkip">Не надо</button></div>`;
+}
+async function calNotifySend(){
+  const n = calState.notify; if(!n) return;
+  const b = document.getElementById('calNotifySend'); if(b){ b.disabled = true; b.textContent = 'Отправляю…'; }
+  try{
+    const r = await apiSend('/api/lessons?part=calendar-notify', 'POST', { id: n.id, oldDay: n.oldDay, oldStart: n.oldStart });
+    if(r && r.ok) n.status = 'sent';
+    else n.status = r && r.error === 'no_telegram' ? 'У ученика не подключён Telegram-бот — напиши ему сам.'
+      : r && r.error === 'no_student' ? 'К уроку не привязан ученик.' : 'Не отправилось, попробуй ещё раз.';
+  }catch(e){ n.status = 'Не отправилось: ' + String(e.message || e); }
+  paintCalendar();
 }
 
 function renderCalendarView(){
@@ -302,7 +345,7 @@ function paintCalendar(){
       // поэтому у коротких событий третью строку прячем совсем.
       const tight = h < 52;
       const teacher = calTeacherOf(ev);
-      return `<div class="cal-ev cal-ev-${calEsc(ev.source)}${running ? ' cal-ev-now' : ''}${tight ? ' cal-ev-tight' : ''}${ev.canceled ? ' cal-ev-canceled' : ''}"
+      return `<div class="cal-ev cal-ev-${calEsc(ev.source)}${running ? ' cal-ev-now' : ''}${tight ? ' cal-ev-tight' : ''}${ev.canceled ? ' cal-ev-canceled' : ''}${calIsClash(ev) ? ' cal-ev-clash' : ''}"
                    data-ev="${calEsc(ev.id)}"
                    data-start="${ev.startMin}" data-end="${ev.endMin}"
                    style="top:${top}px;height:${h}px;left:${lane*w}%;width:calc(${w}% - 3px);
@@ -365,6 +408,8 @@ function paintCalendar(){
       </div>
 
       <div class="cal-now-bar" id="calNowBar">${calNowSummary()}</div>
+      ${calNotifyBarHTML()}
+      ${calClashBarHTML()}
 
       ${calState.error ? `<div class="card-error">Не удалось загрузить календарь: ${calEsc(calState.error)}</div>` : ''}
 
@@ -651,6 +696,14 @@ function wireCalendar(){
   document.getElementById('calAdd').onclick = ()=> calOpenEditor(null, calISO(new Date()), 18*60);
   document.getElementById('calBell').onclick = calNotifyToggle;
   document.getElementById('calLzSync').onclick = ()=> calLzSync(true);
+  document.querySelectorAll('[data-clash-day]').forEach(el => el.onclick = ()=>{
+    calState.weekStart = calMonday(new Date(el.dataset.clashDay + 'T00:00:00'));
+    renderCalendarView();
+  });
+  const nb = document.getElementById('calNotifySend');
+  if(nb) nb.onclick = calNotifySend;
+  const nx = document.getElementById('calNotifySkip');
+  if(nx) nx.onclick = ()=>{ calState.notify = null; paintCalendar(); };
   // Если тумблер уже был включён в прошлый раз — поднимаем таймер молча.
   calNotifyStart();
 
@@ -859,9 +912,18 @@ function calPaintEditor(){
       repeatWeekly,
       repeatUntil: repeatWeekly ? (document.getElementById('calUntil').value || null) : null
     };
+    if(/^lz/.test(String(d.id || ''))){
+      err.textContent = 'Это урок студии «Лаборатория звука» — его переносят в кабинете школы, сюда изменения подтянутся сами.';
+      return;
+    }
+    // Был ли это перенос урока ученика? Сравниваем с тем, что лежало до правки.
+    const before = d.id ? calState.events.find(x => x.id === d.id) : null;
+    const moved = before && payload.studentId && (before.day !== day || before.startMin !== startMin);
     err.textContent = '';
     try{
       await apiSend('/api/lessons?part=calendar', 'POST', payload);
+      calState.notify = moved ? { id: d.id, oldDay: before.day, oldStart: before.startMin,
+        name: calStudentName(payload.studentId) || 'ученик', newDay: day, newStart: startMin, status: '' } : null;
       close();
       renderCalendarView();
     } catch(e){

@@ -626,3 +626,20 @@ html body.dark .cal-btn.cal-lz{font-size:12px;color:#6C91A6;white-space:nowrap;}
 html body.dark .cal-btn.cal-lz.cal-lz-err{color:#AF5F3D;}
 html body.dark .cal-ev.cal-ev-canceled{opacity:.45;}
 html body.dark .cal-ev.cal-ev-canceled .cal-ev-body{text-decoration:line-through;}
+
+/* Экран входа: логотип СЕПТ вместо текста (16.12) */
+html body .lock-logo{line-height:0;margin:4px auto 18px;text-align:center;}
+html body .lock-logo-img{width:min(260px,70%);height:auto;display:inline-block;}
+html body:not(.dark) .lock-logo-img{filter:invert(1);}
+
+/* Накладки в календаре */
+html body.dark .cal-ev.cal-ev-clash{box-shadow:0 0 0 2px #D9534F,0 4px 10px rgba(0,0,0,.35)!important;}
+html body.dark .cal-clash-bar{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:rgba(217,83,79,.14);
+  border:1px solid rgba(217,83,79,.45);color:#F1C9C7;font-size:13px;line-height:1.45;}
+html body.dark .cal-clash-bar b{color:#F08A86;}
+html body.dark .cal-clash-bar .cal-clash-item{cursor:pointer;display:block;}
+html body.dark .cal-clash-bar .cal-clash-item:hover{text-decoration:underline;}
+/* Плашка «Уведомить ученика» после переноса */
+html body.dark .cal-notify-bar{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:rgba(108,145,166,.16);
+  border:1px solid rgba(108,145,166,.45);display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;}
+html body.dark .cal-notify-bar .cal-btn{margin-left:auto;}

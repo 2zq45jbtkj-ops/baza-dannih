@@ -162,6 +162,7 @@ async function runSync(force) {
        AND day >= $1 AND day <= $2 AND NOT (external_id = ANY($3))`,
     [from, to, seen]
   );
+  try { await require('./_conflicts').checkConflicts(); } catch (e) {}
   const info = 'ок: ' + upserted + ' занятий, убрано ' + del.rowCount;
   await setMark(Date.now(), info);
   return { ok: true, upserted, removed: del.rowCount, from, to, lastSync: new Date().toISOString(), info };

@@ -324,7 +324,11 @@ async function handleCalendar(req, res, url) {
         b.externalId || null
       ]
     );
-    res.status(200).json({ event: calRow(r.rows[0]) });
+    // Накладки проверяем сразу после записи: Николаю в Telegram уходит сообщение
+    // о новой накладке (один раз), фронту — актуальный список для плашки.
+    let conflicts = null;
+    if (q('bulk') !== '1') { try { conflicts = await require('./_conflicts').checkConflicts(); } catch (e) {} }
+    res.status(200).json({ event: calRow(r.rows[0]), conflicts });
     return;
   }
 
@@ -332,7 +336,9 @@ async function handleCalendar(req, res, url) {
     const id = q('id');
     if (!id) { res.status(400).json({ error: 'id required' }); return; }
     await query('DELETE FROM calendar_events WHERE id = $1', [id]);
-    res.status(200).json({ ok: true });
+    let conflicts = null;
+    if (q('bulk') !== '1') { try { conflicts = await require('./_conflicts').checkConflicts(); } catch (e) {} }
+    res.status(200).json({ ok: true, conflicts });
     return;
   }
 
@@ -353,6 +359,34 @@ module.exports = async (req, res) => {
 
     // Синк расписания студии по крону (раз в сутки). Своя защита по CRON_SECRET,
     // как у hw-reminder; из календаря тот же синк зовётся ниже, под requireTeacher.
+    // Занятое время для бота записи / приложения / страниц-ссылок (16.12).
+    // Без имён: только дни и интервалы. Защита — заголовок X-Busy-Secret
+    // (env BUSY_SECRET; у бота тот же). Перед ответом подтягиваем ЛЗ, если
+    // с прошлого синка прошло больше 10 минут — человек видит свежие окна.
+    if (part === 'busy') {
+      const secret = process.env.BUSY_SECRET;
+      if (!secret || (req.headers['x-busy-secret'] || '') !== secret) { res.status(401).json({ error: 'unauthorized' }); return; }
+      try { await require('./_lzsync').runSync(false); } catch (e) {}
+      const C = require('./_conflicts');
+      const from = url.searchParams.get('from') || C.localToday();
+      const to = url.searchParams.get('to') || C.addDays(from, 90);
+      const r = await query(
+        `SELECT day, start_min, end_min, repeat_weekly, repeat_until, source, canceled, title, student_id FROM calendar_events
+          WHERE (repeat_weekly IS NOT TRUE AND day BETWEEN $1 AND $2)
+             OR (repeat_weekly IS TRUE AND day <= $2 AND (repeat_until IS NULL OR repeat_until >= $1))`, [from, to]);
+      const busy = [];
+      for (const e of r.rows) {
+        if (e.canceled || /\(перенос\/пропуск\)/.test(e.title || '')) continue;
+        const d0 = (e.day instanceof Date ? e.day.toISOString() : String(e.day)).slice(0, 10);
+        const until = e.repeat_until ? (e.repeat_until instanceof Date ? e.repeat_until.toISOString() : String(e.repeat_until)).slice(0, 10) : to;
+        if (!e.repeat_weekly) { busy.push({ day: d0, start: e.start_min, end: e.end_min, kind: e.source }); continue; }
+        for (let d = d0; d <= to && d <= until; d = C.addDays(d, 7)) if (d >= from) busy.push({ day: d, start: e.start_min, end: e.end_min, kind: e.source });
+      }
+      busy.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.start - b.start);
+      res.status(200).json({ ok: true, from, to, tz: '+05:00', busy });
+      return;
+    }
+
     if (part === 'lz-cron') {
       const secret = process.env.CRON_SECRET;
       if (!secret || (req.headers.authorization || '') !== `Bearer ${secret}`) { res.status(401).json({ error: 'unauthorized' }); return; }
@@ -370,6 +404,9 @@ module.exports = async (req, res) => {
     // ровно 12 serverless-функций — потолок тарифа. Тот же приём, что и у
     // hw-reminder: ветка по ?part=, а не новый файл. Стоит ПОСЛЕ
     // requireTeacher: в событиях лежат имена учеников.
+    if (part === 'conflicts') { const C = require('./_conflicts'); res.status(200).json({ conflicts: await C.checkConflicts() }); return; }
+    if (part === 'calendar-notify') { let b = req.body; if (!b || typeof b === 'string') { try { b = JSON.parse(b || '{}'); } catch (e) { b = {}; } } res.status(200).json(await require('./_conflicts').notifyMove(b || {})); return; }
+    if (part === 'teacher-chat') { let b = req.body; if (!b || typeof b === 'string') { try { b = JSON.parse(b || '{}'); } catch (e) { b = {}; } } const id = String((b && b.chatId) || '').trim(); if (!/^-?\d{5,}$/.test(id)) { res.status(400).json({ error: 'chatId' }); return; } await query(`INSERT INTO field_dicts (field_key, pinned, added, updated_at) VALUES ('__teacher','{}',$1,now()) ON CONFLICT (field_key) DO UPDATE SET added = EXCLUDED.added, updated_at = now()`, [[id]]); await query(`DELETE FROM field_dicts WHERE field_key = '__conflicts'`); let n = 0; try { n = (await require('./_conflicts').checkConflicts()).length; } catch (e) {} res.status(200).json({ ok: true, conflicts: n }); return; }
     if (part === 'studio-sync') { await require('./_lzsync').handle(req, res, url, false); return; } if (part === 'app') { await require('./_appsync').handleApp(req, res, url); return; } if (part === 'calendar') {
       await handleCalendar(req, res, url);
       return;
