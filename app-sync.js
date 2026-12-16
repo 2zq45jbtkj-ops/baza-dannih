@@ -23,7 +23,7 @@ function loadSummary(force){
 if(typeof apiGet!=='function') return;
 if(!force && sum && Date.now()-sumAt < 60000) return;
 if(loading.sum) return; loading.sum = true;
-apiGet(API+'&view=summary').then(function(d){ sum=d; sumAt=Date.now(); paint(); })
+apiGet(API+'&view=summary').then(function(d){ sum=d; sumAt=Date.now(); window.__apsSum=d; try{ document.dispatchEvent(new Event('aps-sum')); }catch(x){} paint(); })
 .catch(function(){}).then(function(){ loading.sum=false; });
 }
 function loadStudent(id, force){
