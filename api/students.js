@@ -45,6 +45,10 @@ module.exports = async (req, res) => {
   try {
     // Объединение двух карточек (страница /merge.html): ?merge=preview|run
     const mq = new URL(req.url, 'http://x').searchParams;
+    if (mq.get('find') && req.method === 'GET') {
+      res.status(200).json(await require('./_find').find(mq.get('find')));
+      return;
+    }
     if (mq.get('merge')) {
       const merge = require('./_merge');
       if (mq.get('merge') === 'preview') {
