@@ -12,7 +12,7 @@ __sidebar): pinned = id «личных» записей, added = «id<TAB>зам
 var KEY = '__sidebar';
 var personal = [], flags = {}, loaded = false;
 var today = {}, todayAt = 0, mentors = {};
-var collapsed = {};
+var collapsed = {}, dragging = false; var DROP = { active:'Индивидуальные', trial:'Пробные', paused:'Пауза', done:'Завершили', personal:'Личное' };
 try{ collapsed = JSON.parse(localStorage.getItem('sb_collapsed')||'{}') || {}; }catch(e){}
 if(collapsed.personal===undefined) collapsed.personal = true;
 if(collapsed.done===undefined) collapsed.done = true;
@@ -77,15 +77,15 @@ var items = [].slice.call(wrap.querySelectorAll('.student-item[data-id]'));
 if(!items.length) return;
 var ment = activeMentorIds();
 var byId = {}; state.data.students.forEach(function(s){ byId[s.id]=s; });
-var sig = JSON.stringify([items.map(function(i){return i.dataset.id;}), personal, Object.keys(flags), today, ment, collapsed, state.activeStudentId]);
+var sig = JSON.stringify([items.map(function(i){return i.dataset.id;}), personal, Object.keys(flags), today, ment, collapsed, state.activeStudentId, dragging]);
 if(!force && wrap.dataset.sbSig===sig && wrap.querySelector('.sb-group')) return;
 var buckets = {}; GROUPS.forEach(function(g){ buckets[g.k]=[]; });
 items.forEach(function(el){ var s=byId[el.dataset.id]; if(s) buckets[groupOf(s, ment)].push(el); });
 var frag = document.createDocumentFragment();
 GROUPS.forEach(function(g){
-var list = buckets[g.k]; if(!list.length) return;
+var list = buckets[g.k]; if(!list.length && !(dragging && DROP[g.k])) return;
 if(g.k==='today') list.sort(function(a,b){ return today[a.dataset.id]-today[b.dataset.id]; });
-var box = document.createElement('div'); box.className='sb-group sb-'+g.k+(collapsed[g.k]?' closed':'');
+var box = document.createElement('div'); box.className='sb-group sb-'+g.k+(collapsed[g.k]&&!dragging?' closed':'')+(dragging?(DROP[g.k]?' sb-drop':' sb-nodrop'):''); box.dataset.sbKey=g.k;
 var h = document.createElement('button'); h.type='button'; h.className='sb-head'; h.dataset.sbGroup=g.k;
 h.innerHTML = '<span>'+g.t+'</span><span class="sb-n">'+list.length+'</span><span class="sb-caret">'+(collapsed[g.k]?'▸':'▾')+'</span>';
 box.appendChild(h);
@@ -100,7 +100,7 @@ if(flags[s.id]!==undefined){ if(!f){ f=document.createElement('span'); f.classNa
 else if(f) f.remove();
 body.appendChild(el);
 });
-box.appendChild(body);
+if(dragging && !list.length){ var ph=document.createElement('div'); ph.className='sb-ph'; ph.textContent='перетащи сюда'; body.appendChild(ph); } box.appendChild(body);
 frag.appendChild(box);
 });
 wrap.innerHTML=''; wrap.appendChild(frag);
@@ -151,7 +151,7 @@ paint(true);
 if(a==='flag' && flags[id]!==undefined){ var ta=document.querySelector('#sbNote textarea'); if(ta) ta.focus(); }
 }, true);
 
-function start(){
+/* ---- перетаскивание между группами: мышью или долгим нажатием ---- */ var drag = null, justDragged = 0; function applyMove(id, k){ var s = state.data.students.find(function(x){ return x.id===id; }); if(!s) return; var i = personal.indexOf(id), changedMarks = false; if(k==='personal'){ if(i<0){ personal.push(id); changedMarks = true; } } else { if(i>=0){ personal.splice(i,1); changedMarks = true; } if(s.status!==k){ s.status = k; try{ saveData(); }catch(e){} apiUpdateStudent(s.id, {status:k}).catch(function(err){ alert('Не удалось сохранить статус в базе: '+(err.message||err)); }); } } if(changedMarks) saveMarks().catch(function(err){ alert('Не сохранилось: '+(err&&err.message||err)); }); try{ render(); }catch(e){} paint(true); } function groupAt(x,y){ var el = document.elementFromPoint(x,y); var g = el && el.closest && el.closest('.sb-group'); return g ? g.dataset.sbKey : null; } function begin(){ if(!drag || drag.started) return; drag.started = true; dragging = true; var r = drag.el.getBoundingClientRect(); var gh = drag.el.cloneNode(true); gh.className += ' sb-ghost'; gh.style.width = r.width+'px'; gh.style.left = (drag.lx - drag.dx)+'px'; gh.style.top = (drag.ly - drag.dy)+'px'; document.body.appendChild(gh); drag.ghost = gh; document.body.classList.add('sb-dragmode'); paint(true); } function end(){ if(!drag) return; clearTimeout(drag.timer); if(drag.ghost) drag.ghost.remove(); document.querySelectorAll('.sb-over').forEach(function(x){ x.classList.remove('sb-over'); }); document.body.classList.remove('sb-dragmode'); var was = drag.started; drag = null; if(was){ dragging = false; justDragged = Date.now(); paint(true); } } document.addEventListener('pointerdown', function(e){ var it = e.target.closest && e.target.closest('#studentListWrap .student-item'); if(!it || e.button>0) return; var r = it.getBoundingClientRect(); drag = { id: it.dataset.id, el: it, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, dx: e.clientX-r.left, dy: e.clientY-r.top, started:false, touch: e.pointerType!=='mouse' }; drag.timer = setTimeout(begin, 450); }, true); document.addEventListener('pointermove', function(e){ if(!drag) return; drag.lx = e.clientX; drag.ly = e.clientY; if(!drag.started){ if(Math.hypot(e.clientX-drag.x, e.clientY-drag.y) > 6){ if(drag.touch){ end(); return; } begin(); } else return; } e.preventDefault(); drag.ghost.style.left = (e.clientX - drag.dx)+'px'; drag.ghost.style.top = (e.clientY - drag.dy)+'px'; var k = groupAt(e.clientX, e.clientY); document.querySelectorAll('.sb-group').forEach(function(g){ g.classList.toggle('sb-over', g.dataset.sbKey===k && !!DROP[k]); }); }, true); document.addEventListener('pointerup', function(e){ if(!drag) return; var d = drag, k = d.started ? groupAt(e.clientX, e.clientY) : null; end(); if(d.started && k && DROP[k]) applyMove(d.id, k); }, true); document.addEventListener('pointercancel', end, true); document.addEventListener('click', function(e){ if(Date.now()-justDragged < 400 && e.target.closest && e.target.closest('#studentListWrap')){ e.preventDefault(); e.stopPropagation(); } }, true); function start(){
 loadMarks(); loadToday();
 setInterval(function(){ if(Date.now()-todayAt > 5*60000) loadToday(); }, 60000);
 document.addEventListener('aps-sum', function(){ paint(true); });
