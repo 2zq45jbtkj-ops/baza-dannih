@@ -70,3 +70,7 @@ html.apt-m #mainArea :is(div,section,label,form,fieldset){min-width:0;}
 html.apt-m #mainArea{overflow-x:hidden;}
 html.apt-m .apt-piano-keys{max-width:100%;}
 html.apt-m .student-header>*{max-width:100%;}
+/* выезжающий список — под верхней панелью (иначе поиск прятался под ней) */
+html.apt-m .sidebar{top:calc(56px + env(safe-area-inset-top)) !important;padding-top:12px !important;}
+html.apt-m.apt-m-open :is(.cal-now,.cal-now-badge,.cal-now-pin,.cal-now-dim){visibility:hidden;}
+html.apt-m .student-header{max-width:100%;overflow:hidden;}
