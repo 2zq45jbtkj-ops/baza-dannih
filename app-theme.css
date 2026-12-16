@@ -643,3 +643,10 @@ html body.dark .cal-clash-bar .cal-clash-item:hover{text-decoration:underline;}
 html body.dark .cal-notify-bar{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:rgba(108,145,166,.16);
   border:1px solid rgba(108,145,166,.45);display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;}
 html body.dark .cal-notify-bar .cal-btn{margin-left:auto;}
+
+/* Плавная смена вкладок карточки (16.12): содержимое мягко проявляется,
+   а пока вкладка грузится, место под ней держится — страница не «схлопывается». */
+html body.dark #tabContent{min-height:70vh;}
+html body.dark #tabContent.apt-tabin>*{animation:aptTabIn .22s ease both;}
+@keyframes aptTabIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html body.dark #tabContent.apt-tabin>*{animation:none}}

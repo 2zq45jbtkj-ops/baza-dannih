@@ -8,16 +8,26 @@ function force(){ var b=document.body; if(b && !b.classList.contains('dark')) b.
 function watchBody(){
 force();
 new MutationObserver(force).observe(document.body,{attributes:true,attributeFilter:['class']});
-var t=null;
-new MutationObserver(function(){ if(t) return; t=requestAnimationFrame(function(){ t=null; enhance(); }); })
-.observe(document.body,{childList:true,subtree:true});
+// 16.12: доработки делаем СРАЗУ в колбэке наблюдателя (он срабатывает до отрисовки кадра),
+// а не в requestAnimationFrame — иначе на долю секунды виден «сырой» вид и страница прыгает.
+var busy=false, mo=new MutationObserver(function(){ if(busy) return; busy=true; try{ enhance(); } finally { mo.takeRecords(); busy=false; } });
+mo.observe(document.body,{childList:true,subtree:true});
 enhance();
 }
 if(document.body) watchBody();
 else { var early=new MutationObserver(function(){ if(document.body){ early.disconnect(); watchBody(); } });
 early.observe(document.documentElement,{childList:true,subtree:true}); }
 
+// Смена вкладки: помечаем клик, а после перерисовки даём содержимому мягко проявиться.
+var tabSwitchAt=0;
+document.addEventListener('click',function(e){ var t=e.target.closest&&e.target.closest('.tab[data-tab]'); if(t && !t.classList.contains('active')) tabSwitchAt=Date.now(); },true);
+function tabFade(){
+if(!tabSwitchAt || Date.now()-tabSwitchAt>1500) return;
+var c=document.getElementById('tabContent'); if(!c || !c.firstElementChild || c.classList.contains('apt-tabin')) return;
+tabSwitchAt=0; c.classList.add('apt-tabin'); setTimeout(function(){ c.classList.remove('apt-tabin'); },320);
+}
 function enhance(){
+try{ tabFade(); }catch(e){}
 try{ diaryColumns(); }catch(e){}
 try{ rangeKeyboards(); }catch(e){}
 }

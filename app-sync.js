@@ -148,9 +148,8 @@ apiSend(API,'POST',{action:b.dataset.apsMent,id:b.dataset.apsMid}).then(done,fai
 
 /* ---- запуск: перерисовываемся после каждого render() основной страницы ---- */
 function start(){
-var t=null;
-new MutationObserver(function(){ if(t) return; t=requestAnimationFrame(function(){ t=null; paint(); }); })
-.observe(document.body,{childList:true,subtree:true});
+var busy=false, mo=new MutationObserver(function(){ if(busy) return; busy=true; try{ paint(); } finally { mo.takeRecords(); busy=false; } });
+mo.observe(document.body,{childList:true,subtree:true});
 loadSummary(); setInterval(function(){ loadSummary(true); }, 120000);
 paint();
 }

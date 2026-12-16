@@ -155,9 +155,8 @@ if(a==='flag' && flags[id]!==undefined){ var ta=document.querySelector('#sbNote 
 loadMarks(); loadToday();
 setInterval(function(){ if(Date.now()-todayAt > 5*60000) loadToday(); }, 60000);
 document.addEventListener('aps-sum', function(){ paint(true); });
-var t=null;
-new MutationObserver(function(){ if(t) return; t=setTimeout(function(){ t=null; paint(false); }, 30); })
-.observe(document.body,{childList:true,subtree:true});
+var busy=false, mo=new MutationObserver(function(){ if(busy) return; busy=true; try{ paint(false); } finally { mo.takeRecords(); busy=false; } });
+mo.observe(document.body,{childList:true,subtree:true});
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
