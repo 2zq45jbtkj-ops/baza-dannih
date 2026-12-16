@@ -50,7 +50,7 @@ wrap.classList.add('apt-dn');
 Справочника, чёрные — диезы между ними (кроме ми–фа и си–до). Значение
 пишется через dnApplyDictValue, как при выборе из выпадающего списка. */
 var nextIsHigh={};
-function naturals(){ try{ return KB_NOTES.slice(); }catch(e){ return []; } }
+function naturals(){ var o=[]; ['б.о.','м.о.','1.о.','2.о.'].forEach(function(oc){ ['до','ре','ми','фа','соль','ля','си'].forEach(function(n){ o.push(n+' '+oc); }); }); o.push('до 3.о.'); return o; }
 function chromatic(){
 var n=naturals(), out=[];
 n.forEach(function(x,i){ out.push(x); var p=x.split(' '); if(i<n.length-1 && !/^(ми|си)$/.test(p[0])) out.push(p[0]+'# '+(p[1]||'')); });
@@ -88,7 +88,7 @@ nat.forEach(function(n,i){
 var p=n.split(' ');
 var k=document.createElement('button'); k.type='button'; k.className='apt-key'+keyState(n,ch,li,hiI);
 k.title=n;
-k.innerHTML='<span class="apt-key-n">'+p[0]+'</span>'+(p[0]==='до'||i===0?'<span class="apt-key-o">'+(p[1]||'')+'</span>':'');
+k.innerHTML=(p[0]==='до'?'<span class="apt-key-n">до</span><span class="apt-key-o">'+(p[1]||'')+'</span>':'');
 k.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); pick(ctx,n,lo); });
 inner.appendChild(k);
 if(i<N-1 && !/^(ми|си)$/.test(p[0])){
