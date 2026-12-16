@@ -1,0 +1,66 @@
+/* ============================================================
+   mobile.css — база на телефоне (16.12). Включается классом html.apt-m,
+   который ставит mobile.js (узкий экран или вход из приложения ДЗ ?m=1).
+   ============================================================ */
+html.apt-m body{overflow-x:hidden;}
+html.apt-m .app{display:block;min-height:100vh;padding-top:calc(56px + env(safe-area-inset-top));}
+html.apt-m .resizer{display:none !important;}
+
+/* верхняя панель */
+#aptMBar{display:none}
+html.apt-m #aptMBar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;z-index:900;
+  height:56px;padding:env(safe-area-inset-top) 12px 0;background:var(--bg,#1d2024);box-shadow:0 6px 18px rgba(0,0,0,.35);}
+html.apt-m #aptMBar button{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  color:#EFE9E3;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);flex:none}
+html.apt-m #aptMTitle{flex:1;min-width:0;font-weight:800;font-size:16px;color:#EFE9E3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+
+/* список учеников — выезжает слева */
+html.apt-m .sidebar{position:fixed !important;top:0;bottom:0;left:0;z-index:950;width:86vw !important;max-width:340px !important;
+  transform:translateX(-102%);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding-top:calc(16px + env(safe-area-inset-top)) !important;}
+html.apt-m.apt-m-open .sidebar{transform:none;box-shadow:18px 0 40px rgba(0,0,0,.5);}
+#aptMShade{display:none}
+html.apt-m.apt-m-open #aptMShade{display:block;position:fixed;inset:0;z-index:940;background:rgba(0,0,0,.45);}
+
+/* основная область */
+html.apt-m .main{padding:14px 12px 90px !important;max-width:none !important;}
+html.apt-m .student-header{gap:10px;margin-bottom:14px;align-items:flex-start;}
+html.apt-m .student-header-name{font-size:26px !important;}
+html.apt-m .student-header :is(.pill-row,.header-pills,.student-header-right){flex-wrap:wrap;gap:8px;}
+html.apt-m .student-header *{max-width:100%;}
+/* вкладки карточки — лентой с прокруткой */
+html.apt-m .tabs-row{flex-wrap:wrap;gap:8px;}
+html.apt-m .tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;}
+html.apt-m .tabs::-webkit-scrollbar{display:none}
+html.apt-m .tab{white-space:nowrap;flex:none;}
+/* дневник — одной колонкой */
+html.apt-m body.dark .kb-wrap.apt-dn{display:block !important;}
+html.apt-m body.dark .apt-dn-aside{position:static !important;max-height:none !important;overflow:visible !important;margin-top:16px;}
+/* рояль — прокрутка вбок */
+html.apt-m .apt-piano-keys{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+html.apt-m .apt-piano-keys > *{min-width:640px;}
+/* таблицы и широкие блоки не вылезают за экран */
+html.apt-m #mainArea :is(table,pre){display:block;max-width:100%;overflow-x:auto;}
+html.apt-m #mainArea :is(input,select,textarea){max-width:100%;font-size:16px;} /* 16px — iOS не увеличивает страницу при вводе */
+html.apt-m #mainArea [style*="grid-template-columns"]{grid-template-columns:1fr !important;}
+html.apt-m #mainArea :is(.grid-2,.grid-3,.two-col,.row-2){grid-template-columns:1fr !important;display:grid;}
+
+/* календарь — один день */
+html.apt-m .cal-wrap{padding:8px 0 0 !important;height:calc(100vh - 70px) !important;}
+html.apt-m .cal-toolbar{flex-wrap:wrap;gap:8px;}
+html.apt-m .cal-toolbar-left{width:100%;}
+html.apt-m .cal-title{display:none;}
+html.apt-m .cal-legend{display:none !important;}
+html.apt-m .cal-toolbar-right{width:100%;flex-wrap:wrap;gap:6px;}
+html.apt-m #calAdd{margin-left:auto;}
+html.apt-m .cal-heads,html.apt-m .cal-cols{grid-template-columns:1fr !important;}
+html.apt-m .cal-head:not(.apt-m-day),html.apt-m .cal-col:not(.apt-m-day){display:none !important;}
+#aptDayStrip{display:none}
+html.apt-m #aptDayStrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 10px;}
+html.apt-m #aptDayStrip button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;border-radius:12px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#EFE9E3;font:inherit;}
+html.apt-m #aptDayStrip span{font-size:10.5px;color:rgba(239,233,227,.55);font-weight:700;}
+html.apt-m #aptDayStrip b{font-size:16px;}
+html.apt-m #aptDayStrip i{font-style:normal;font-size:10px;height:12px;color:#6C91A6;}
+html.apt-m #aptDayStrip button.today b{color:#E58A63;}
+html.apt-m #aptDayStrip button.on{border:2px solid #AF5F3D;background:rgba(175,95,61,.18);}
+html.apt-m .cal-clash-bar,html.apt-m .cal-notify-bar,html.apt-m .cal-now-bar{margin-left:0;margin-right:0;}
