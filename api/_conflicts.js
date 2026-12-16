@@ -19,6 +19,24 @@
    ============================================================ */
 const { query } = require('./_db');
 const { sendTelegramMessage } = require('./_telegram');
+const auth = require('./_auth');
+
+// Ключ бота может жить только в приложении (your-vocal): тогда шлём через его
+// hw-admin action:notify, подписываясь токеном преподавателя этой базы.
+async function tgSend(to, text) {
+  if (process.env.TELEGRAM_BOT_TOKEN && to !== 'teacher') {
+    const t = await sendTelegramMessage(to, text);
+    if (t && t.ok) return t;
+  }
+  try {
+    const r = await fetch('https://your-vocal.vercel.app/api/hw-admin', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Site-Auth': auth.teacherToken() },
+      body: JSON.stringify({ action: 'notify', to: String(to), text })
+    });
+    return await r.json();
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+}
 
 const DOW = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 const DOW_FULL = ['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'];
@@ -44,7 +62,7 @@ async function dictSet(key, arr) {
 async function teacherChat() {
   if (process.env.TEACHER_CHAT_ID) return process.env.TEACHER_CHAT_ID;
   const a = await dictGet('__teacher');
-  return a[0] || null;
+  return a[0] || 'teacher'; // 'teacher' = ADMIN_CHAT_ID приложения
 }
 
 function evName(e, names) {
@@ -115,11 +133,11 @@ async function checkConflicts() {
   if (chat && fresh.length) {
     const head = fresh.length === 1 ? '⚠️ Накладка в расписании' : '⚠️ Накладки в расписании (' + fresh.length + ')';
     const body = fresh.slice(0, 15).map((c) => '• ' + line(c)).join('\n') + (fresh.length > 15 ? '\n…и ещё ' + (fresh.length - 15) : '');
-    await sendTelegramMessage(chat, head + '\n\n' + body + '\n\nОткрой календарь в базе: baza-dannih.vercel.app');
+    await tgSend(chat, head + '\n\n' + body + '\n\nОткрой календарь в базе: baza-dannih.vercel.app');
   }
   if (chat && solved.length) {
     const body = solved.slice(0, 15).map((k) => { const d = k.slice(0, 10); return '• ' + DOW[dow(d)] + ' ' + dmy(d); }).join('\n');
-    await sendTelegramMessage(chat, '✅ Накладка решена\n\n' + body);
+    await tgSend(chat, '✅ Накладка решена\n\n' + body);
   }
   await dictSet('__conflicts', [...now]);
   return list;
@@ -141,7 +159,7 @@ async function notifyMove(body) {
   text += 'Стало: ' + DOW_FULL[dow(nd)] + ' ' + dmy(nd) + ' в ' + hm(e.start_min) +
     (e.repeat_weekly ? ' (и дальше каждую неделю в это время)' : '') +
     '\n\nЕсли время не подходит — напиши Николаю.';
-  const t = await sendTelegramMessage(s.telegram_chat_id, text);
+  const t = await tgSend(s.telegram_chat_id, text);
   return t && t.ok ? { ok: true, name: s.name } : { ok: false, error: 'send_failed', detail: t && (t.description || t.error) };
 }
 
