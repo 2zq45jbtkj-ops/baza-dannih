@@ -249,7 +249,8 @@ function calRow(r) {
     color: r.color || null,
     repeatWeekly: !!r.repeat_weekly,
     repeatUntil: calDayStr(r.repeat_until),
-    externalId: r.external_id || null
+    externalId: r.external_id || null,
+    canceled: !!r.canceled
   };
 }
 
@@ -350,6 +351,15 @@ module.exports = async (req, res) => {
       return;
     }
 
+    // Синк расписания студии по крону (раз в сутки). Своя защита по CRON_SECRET,
+    // как у hw-reminder; из календаря тот же синк зовётся ниже, под requireTeacher.
+    if (part === 'lz-cron') {
+      const secret = process.env.CRON_SECRET;
+      if (!secret || (req.headers.authorization || '') !== `Bearer ${secret}`) { res.status(401).json({ error: 'unauthorized' }); return; }
+      await require('./_lzsync').handle(req, res, url, true);
+      return;
+    }
+
     // Всё остальное — Дневник занятий, только преподавателю. Проверка стоит
     // ПОСЛЕ ветки hw-reminder намеренно: у крона своя защита по CRON_SECRET,
     // а Vercel Cron шлёт Authorization: Bearer, не X-Site-Auth — поставь
@@ -360,7 +370,7 @@ module.exports = async (req, res) => {
     // ровно 12 serverless-функций — потолок тарифа. Тот же приём, что и у
     // hw-reminder: ветка по ?part=, а не новый файл. Стоит ПОСЛЕ
     // requireTeacher: в событиях лежат имена учеников.
-    if (part === 'app') { await require('./_appsync').handleApp(req, res, url); return; } if (part === 'calendar') {
+    if (part === 'studio-sync') { await require('./_lzsync').handle(req, res, url, false); return; } if (part === 'app') { await require('./_appsync').handleApp(req, res, url); return; } if (part === 'calendar') {
       await handleCalendar(req, res, url);
       return;
     }

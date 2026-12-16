@@ -620,3 +620,9 @@ html body.dark .sb-drop.sb-over{background:rgba(108,145,166,.16);outline:1.5px s
 html body.dark .sb-nodrop{opacity:.35;}
 html body.dark .sb-ph{padding:12px;text-align:center;font-size:12px;color:var(--muted);}
 html body.dark #studentListWrap .student-item{touch-action:pan-y;}
+
+/* Синк студии ЛЗ: кнопка статуса и отменённые/перенесённые занятия */
+html body.dark .cal-btn.cal-lz{font-size:12px;color:#6C91A6;white-space:nowrap;}
+html body.dark .cal-btn.cal-lz.cal-lz-err{color:#AF5F3D;}
+html body.dark .cal-ev.cal-ev-canceled{opacity:.45;}
+html body.dark .cal-ev.cal-ev-canceled .cal-ev-body{text-decoration:line-through;}

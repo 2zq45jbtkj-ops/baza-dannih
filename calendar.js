@@ -215,11 +215,47 @@ async function calLoad(){
 
 /* ---------- отрисовка ---------- */
 
+/* ---------- синк расписания студии ЛЗ (school-lz.ru) ----------
+   Сервер сам решает, пора ли идти в студию (не чаще раза в 10 минут):
+   при каждом открытии календаря просто спрашиваем. Кнопка «ЛЗ ⟳» — принудительно. */
+const calLz = { busy:false, last:null, info:'', err:'' };
+function calLzLabel(){
+  if(calLz.busy) return 'ЛЗ ⟳ …';
+  if(calLz.err) return 'ЛЗ ⚠';
+  if(calLz.last){ const d = new Date(calLz.last); return 'ЛЗ ✓ ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+  return 'ЛЗ ⟳';
+}
+function calLzTitle(){
+  if(calLz.err) return 'Расписание студии не обновилось: ' + calLz.err + '. Нажми, чтобы повторить.';
+  return 'Расписание студии «Лаборатория звука»' + (calLz.info ? ' — ' + calLz.info : '') + '. Обновляется само при открытии календаря (не чаще раза в 10 минут). Нажми, чтобы обновить сейчас.';
+}
+function calLzPaintBtn(){
+  const b = document.getElementById('calLzSync'); if(!b) return;
+  b.textContent = calLzLabel(); b.title = calLzTitle();
+  b.classList.toggle('cal-lz-err', !!calLz.err);
+}
+async function calLzSync(force){
+  if(calLz.busy) return;
+  calLz.busy = true; calLzPaintBtn();
+  try{
+    const r = await apiSend('/api/lessons?part=studio-sync' + (force ? '&force=1' : ''), 'POST', {});
+    if(r && r.ok){
+      calLz.err = ''; calLz.last = r.lastSync || calLz.last; calLz.info = r.info || '';
+      if(!r.skipped && state.view === 'calendar'){ await calLoad(); calLz.busy = false; paintCalendar(); return; }
+    } else {
+      calLz.err = r && r.error === 'no_credentials' ? 'не задан вход в кабинет школы'
+        : r && r.error === 'login_failed' ? 'школа не пустила с этим логином/паролем'
+        : (r && (r.message || r.error)) || 'ошибка';
+    }
+  }catch(e){ calLz.err = String(e.message || e); }
+  calLz.busy = false; calLzPaintBtn();
+}
+
 function renderCalendarView(){
   const main = document.getElementById('mainArea');
   if(!main) return;
   main.innerHTML = `<div class="cal-wrap"><div class="kb-loading">Загружаю календарь…</div></div>`;
-  calLoad().then(paintCalendar);
+  calLoad().then(()=>{ paintCalendar(); calLzSync(false); });
 }
 
 function paintCalendar(){
@@ -265,7 +301,7 @@ function paintCalendar(){
       // поэтому у коротких событий третью строку прячем совсем.
       const tight = h < 52;
       const teacher = calTeacherOf(ev);
-      return `<div class="cal-ev cal-ev-${calEsc(ev.source)}${running ? ' cal-ev-now' : ''}${tight ? ' cal-ev-tight' : ''}"
+      return `<div class="cal-ev cal-ev-${calEsc(ev.source)}${running ? ' cal-ev-now' : ''}${tight ? ' cal-ev-tight' : ''}${ev.canceled ? ' cal-ev-canceled' : ''}"
                    data-ev="${calEsc(ev.id)}"
                    data-start="${ev.startMin}" data-end="${ev.endMin}"
                    style="top:${top}px;height:${h}px;left:${lane*w}%;width:calc(${w}% - 3px);
@@ -319,6 +355,7 @@ function paintCalendar(){
                   title="${calNotifyOn()
                     ? `Напоминания включены: за ${CAL_NOTIFY.beforeStart} мин до начала и за ${CAL_NOTIFY.beforeEnd} мин до конца. Приходят, пока вкладка сайта открыта.`
                     : 'Включить напоминания об уроках'}">${calNotifyOn() ? '🔔' : '🔕'}</button>
+          <button class="cal-btn cal-lz" id="calLzSync" title="${calEsc(calLzTitle())}">${calEsc(calLzLabel())}</button>
           <button class="cal-btn" id="calPrev" title="Предыдущая неделя">←</button>
           <button class="cal-btn" id="calToday">Сегодня</button>
           <button class="cal-btn" id="calNext" title="Следующая неделя">→</button>
@@ -612,6 +649,7 @@ function wireCalendar(){
   };
   document.getElementById('calAdd').onclick = ()=> calOpenEditor(null, calISO(new Date()), 18*60);
   document.getElementById('calBell').onclick = calNotifyToggle;
+  document.getElementById('calLzSync').onclick = ()=> calLzSync(true);
   // Если тумблер уже был включён в прошлый раз — поднимаем таймер молча.
   calNotifyStart();
 

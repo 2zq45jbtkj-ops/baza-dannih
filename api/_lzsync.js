@@ -1,0 +1,175 @@
+/* ============================================================
+   Синк расписания студии «Лаборатория звука» (school-lz.ru → calendar_events)
+
+   Кабинет педагога school-lz.ru — SPA поверх api.php, первоисточник HolliHop.
+   Вход: api.php?a=tlogin (сессия в HttpOnly-куке), всё расписание —
+   api.php?a=overview → lessons[] {date,time,end,unit,room,discipline,pass,
+   trial,students:[{id,name}]}. Время уже местное (+05:00), не конвертируем.
+
+   Логин и пароль педагога — в env Vercel: LZ_LOGIN, LZ_PASSWORD.
+   Файл с «_» — не serverless-функция (лимит 12), вызывается из lessons.js:
+     ?part=studio-sync         — преподаватель (кнопка/открытие календаря)
+     /api/cron/lz-sync         — Vercel Cron раз в сутки (CRON_SECRET)
+   Чаще раза в 10 минут в студию не ходим: отметка времени — в field_dicts
+   под ключом __lzsync (схему базы не трогаем).
+   ============================================================ */
+const { query } = require('./_db');
+
+const BASE = 'https://school-lz.ru/teacher/api.php';
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
+const MIN_GAP_MS = 10 * 60 * 1000;
+
+function cookiesFrom(resp, jar) {
+  const list = typeof resp.headers.getSetCookie === 'function'
+    ? resp.headers.getSetCookie()
+    : (resp.headers.get('set-cookie') ? [resp.headers.get('set-cookie')] : []);
+  list.forEach((c) => {
+    const kv = String(c).split(';')[0];
+    const i = kv.indexOf('=');
+    if (i > 0) jar[kv.slice(0, i).trim()] = kv.slice(i + 1).trim();
+  });
+  return jar;
+}
+const jarStr = (jar) => Object.keys(jar).map((k) => k + '=' + jar[k]).join('; ');
+
+async function lzFetch(path, jar, opts) {
+  const o = opts || {};
+  const headers = Object.assign({
+    'User-Agent': UA,
+    'Accept': 'application/json, text/plain, */*',
+    'Referer': 'https://school-lz.ru/teacher/',
+    'Origin': 'https://school-lz.ru',
+    'X-Requested-With': 'XMLHttpRequest'
+  }, o.headers || {});
+  if (Object.keys(jar).length) headers.Cookie = jarStr(jar);
+  const r = await fetch(BASE + path, { method: o.method || 'GET', headers, body: o.body, redirect: 'manual' });
+  cookiesFrom(r, jar);
+  const text = await r.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) {}
+  return { status: r.status, text, json };
+}
+
+// Точные имена полей формы tlogin не записаны — пробуем распространённые
+// варианты по очереди, пока overview не начнёт отдавать lessons[].
+async function login(jar) {
+  const L = process.env.LZ_LOGIN, P = process.env.LZ_PASSWORD;
+  const variants = [
+    { ct: 'application/json', body: JSON.stringify({ login: L, password: P }) },
+    { ct: 'application/x-www-form-urlencoded', body: new URLSearchParams({ login: L, password: P }).toString() },
+    { ct: 'application/json', body: JSON.stringify({ email: L, password: P }) },
+    { ct: 'application/x-www-form-urlencoded', body: new URLSearchParams({ email: L, password: P }).toString() },
+    { ct: 'application/json', body: JSON.stringify({ phone: L, password: P }) },
+    { ct: 'application/json', body: JSON.stringify({ login: L, pass: P }) }
+  ];
+  const tried = [];
+  for (const v of variants) {
+    const r = await lzFetch('?a=tlogin', jar, { method: 'POST', body: v.body, headers: { 'Content-Type': v.ct } });
+    tried.push(r.status + ' ' + r.text.slice(0, 120).replace(/\s+/g, ' '));
+    const ov = await lzFetch('?a=overview', jar);
+    if (ov.json && Array.isArray(ov.json.lessons)) return { ok: true, overview: ov.json };
+  }
+  return { ok: false, tried };
+}
+
+const toMin = (t) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const isoDay = (d) => d.toISOString().slice(0, 10);
+
+async function getMark() {
+  const r = await query("SELECT added FROM field_dicts WHERE field_key = '__lzsync'");
+  const a = (r.rows[0] && r.rows[0].added) || [];
+  return { at: Number(a[0] || 0), info: a[1] || '' };
+}
+async function setMark(at, info) {
+  await query(
+    `INSERT INTO field_dicts (field_key, pinned, added, updated_at) VALUES ('__lzsync', '{}', $1, now())
+     ON CONFLICT (field_key) DO UPDATE SET added = EXCLUDED.added, updated_at = now()`,
+    [[String(at), String(info || '')]]
+  );
+}
+
+async function runSync(force) {
+  if (!process.env.LZ_LOGIN || !process.env.LZ_PASSWORD) {
+    return { ok: false, error: 'no_credentials', message: 'В Vercel не заданы LZ_LOGIN и LZ_PASSWORD' };
+  }
+  const mark = await getMark();
+  if (!force && Date.now() - mark.at < MIN_GAP_MS) {
+    return { ok: true, skipped: true, lastSync: new Date(mark.at).toISOString(), info: mark.info };
+  }
+  // Отметку ставим заранее, чтобы параллельные открытия календаря не долбили студию.
+  await setMark(Date.now(), 'идёт синк');
+
+  const jar = {};
+  let res;
+  try { res = await login(jar); } catch (e) {
+    await setMark(Date.now(), 'ошибка сети: ' + (e.message || e));
+    return { ok: false, error: 'network', message: String(e.message || e) };
+  }
+  if (!res.ok) {
+    await setMark(Date.now(), 'вход не удался');
+    return { ok: false, error: 'login_failed', tried: res.tried };
+  }
+
+  const today = new Date(Date.now() + 5 * 3600 * 1000); // местная дата (+05:00)
+  const from = isoDay(new Date(today.getTime() - 14 * 86400000));
+  const to = isoDay(new Date(today.getTime() + 90 * 86400000));
+
+  const seen = [];
+  let upserted = 0;
+  for (const l of res.overview.lessons || []) {
+    if (!l || !l.date || l.unit == null) continue;
+    const day = String(l.date).slice(0, 10);
+    if (day < from || day > to) continue;
+    const s = toMin(l.time), e = toMin(l.end) != null ? toMin(l.end) : (s != null && l.minutes ? s + Number(l.minutes) : null);
+    if (s == null || e == null || e <= s) continue;
+    const names = (l.students || []).map((x) => String(x.name || '').trim()).filter(Boolean);
+    const who = names.length ? names.join(', ') : (l.group || (l.trial ? 'Пробный' : ''));
+    const title = ('ЛЗ' + (who ? ': ' + who : '')) + (l.pass ? ' (перенос/пропуск)' : '');
+    const note = [l.discipline, l.trial ? 'пробный' : '', l.pass ? 'перенос или пропуск в HolliHop' : '']
+      .filter(Boolean).join(' · ');
+    const ext = 'lz:' + l.unit;
+    seen.push(ext);
+    await query(
+      `INSERT INTO calendar_events (id, student_id, source, title, day, start_min, end_min, location, note,
+                                    repeat_weekly, external_id, canceled, updated_at)
+       VALUES ($1, NULL, 'studio', $2, $3, $4, $5, $6, $7, false, $8, $9, now())
+       ON CONFLICT (source, external_id) WHERE external_id IS NOT NULL DO UPDATE SET
+         title = EXCLUDED.title, day = EXCLUDED.day, start_min = EXCLUDED.start_min,
+         end_min = EXCLUDED.end_min, location = EXCLUDED.location, note = EXCLUDED.note,
+         canceled = EXCLUDED.canceled, updated_at = now()`,
+      ['lz' + l.unit, title, day, s, e, String(l.room || '').trim(), note, ext, !!l.pass]
+    );
+    upserted++;
+  }
+  // Занятия, которые исчезли из студии (отменили/перенесли на другой unit), убираем —
+  // только наши lz:-события и только в окне, которое студия нам показала.
+  const del = await query(
+    `DELETE FROM calendar_events WHERE source = 'studio' AND external_id LIKE 'lz:%'
+       AND day >= $1 AND day <= $2 AND NOT (external_id = ANY($3))`,
+    [from, to, seen]
+  );
+  const info = 'ок: ' + upserted + ' занятий, убрано ' + del.rowCount;
+  await setMark(Date.now(), info);
+  return { ok: true, upserted, removed: del.rowCount, from, to, lastSync: new Date().toISOString(), info };
+}
+
+async function handle(req, res, url, viaCron) {
+  const force = viaCron || url.searchParams.get('force') === '1';
+  try {
+    if (req.method === 'GET' && url.searchParams.get('status') === '1') {
+      const m = await getMark();
+      res.status(200).json({ ok: true, lastSync: m.at ? new Date(m.at).toISOString() : null, info: m.info,
+        configured: !!(process.env.LZ_LOGIN && process.env.LZ_PASSWORD) });
+      return;
+    }
+    const out = await runSync(force);
+    res.status(200).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e.message || e) });
+  }
+}
+
+module.exports = { handle, runSync };
