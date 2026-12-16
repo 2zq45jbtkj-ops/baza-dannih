@@ -64,3 +64,9 @@ html.apt-m #aptDayStrip i{font-style:normal;font-size:10px;height:12px;color:#6C
 html.apt-m #aptDayStrip button.today b{color:#E58A63;}
 html.apt-m #aptDayStrip button.on{border:2px solid #AF5F3D;background:rgba(175,95,61,.18);}
 html.apt-m .cal-clash-bar,html.apt-m .cal-notify-bar,html.apt-m .cal-now-bar{margin-left:0;margin-right:0;}
+/* Широкое содержимое (рояль) не должно растягивать страницу: элементы сетки/флекса
+   по умолчанию не сжимаются уже своего содержимого (min-width:auto). */
+html.apt-m #mainArea :is(div,section,label,form,fieldset){min-width:0;}
+html.apt-m #mainArea{overflow-x:hidden;}
+html.apt-m .apt-piano-keys{max-width:100%;}
+html.apt-m .student-header>*{max-width:100%;}
