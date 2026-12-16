@@ -527,3 +527,45 @@ html body.dark [style*="#EEF3E8"]{color:oklch(80% 0.07 145) !important;border-co
 html body.dark [style*="#EFF4ED"]{color:oklch(80% 0.07 145) !important;}
 html body.dark [style*="#F6EFE2"]{color:oklch(80% 0.08 75) !important;}
 html body.dark .rep-status-btn{filter:none;}
+/* ================= Синхрон с приложением (16.12) ================= */
+/* Режим «скрыть список учеников» убран: кнопки нет, имена всегда видны */
+html body.dark .mask-toggle{display:none !important;}
+html body.dark .student-item.masked .s-name,html body.dark .student-item.masked .avatar{filter:none !important;user-select:auto;}
+
+/* Метки в списке учеников: непроверенные сдачи ДЗ и наставничество */
+html body.dark .student-item{position:relative;}
+html body.dark .aps-marks{margin-left:auto;display:flex;gap:5px;align-items:center;flex:none;}
+html body.dark .aps-fresh{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--terracotta);color:#fff;font:800 11px/20px 'Manrope',sans-serif;text-align:center;}
+html body.dark .aps-ment{width:20px;height:20px;border-radius:7px;background:var(--bg);box-shadow:var(--raised-sm);color:#6C91A6;font:800 11px/20px 'Manrope',sans-serif;text-align:center;}
+
+/* Дневник: «Сдано в приложении» */
+html body.dark .aps-card{background:var(--bg);border-radius:20px;box-shadow:var(--raised);padding:16px 16px 12px;}
+html body.dark .aps-card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+html body.dark .aps-h{font:800 12px 'Manrope',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+html body.dark .aps-count{font-size:12px;font-weight:700;color:var(--terracotta-dark);}
+html body.dark .aps-refresh{margin-left:auto;width:28px;height:28px;border:none;border-radius:9px;background:var(--bg);box-shadow:var(--raised-sm);color:var(--muted);cursor:pointer;}
+html body.dark .aps-empty{font-size:13px;color:var(--muted);padding:6px 2px 8px;line-height:1.45;}
+html body.dark .aps-item{border-radius:14px;padding:11px 12px;margin-bottom:10px;box-shadow:var(--inset-sm);}
+html body.dark .aps-item.new{box-shadow:var(--inset-sm),inset 3px 0 0 var(--terracotta);}
+html body.dark .aps-item-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+html body.dark .aps-cat{font:800 10.5px 'Manrope',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:var(--blue-bg);color:#9DBACB;}
+html body.dark .aps-cat-lecture{background:var(--terracotta-bg);color:var(--terracotta-dark);}
+html body.dark .aps-title{font-size:13.5px;font-weight:700;color:var(--text);flex:1;min-width:0;}
+html body.dark .aps-when{font-size:11.5px;color:var(--muted);}
+html body.dark .aps-lesson,html body.dark .aps-sub{font-size:12px;color:var(--muted);margin-top:3px;}
+html body.dark .aps-body{font-size:13px;line-height:1.45;margin-top:7px;color:var(--text);}
+html body.dark .aps-media{display:block;width:100%;max-height:260px;border-radius:10px;margin-top:8px;background:#000;}
+html body.dark .aps-photo{object-fit:contain;}
+html body.dark audio.aps-media{background:transparent;height:36px;}
+html body.dark .aps-file{display:inline-block;margin-top:8px;color:var(--terracotta-dark);font-weight:700;font-size:13px;}
+html body.dark .aps-reply-was{font-size:12.5px;margin-top:8px;color:#9DBACB;line-height:1.45;}
+html body.dark .aps-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;}
+html body.dark .aps-btn{border:none;border-radius:10px;padding:7px 12px;font:700 12.5px 'Inter',sans-serif;cursor:pointer;background:var(--bg);color:var(--text);box-shadow:var(--raised-sm);}
+html body.dark .aps-btn:active{box-shadow:var(--inset-sm);}
+html body.dark .aps-btn.primary{background:var(--terracotta);color:#fff;}
+html body.dark .aps-btn:disabled{opacity:.5;cursor:default;}
+html body.dark .aps-all{width:100%;margin-bottom:10px;}
+html body.dark .aps-reply{margin-top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
+html body.dark .aps-ta{width:100%;box-sizing:border-box;border:none;border-radius:10px;padding:9px 11px;font:13px/1.4 'Inter',sans-serif;resize:vertical;}
+html body.dark .aps-ment-card{border-radius:14px;padding:11px 12px;margin-bottom:10px;box-shadow:var(--inset-sm);font-size:13px;color:var(--text);}
+html body.dark .aps-ment-card.pending{box-shadow:var(--inset-sm),inset 3px 0 0 #6C91A6;}
