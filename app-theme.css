@@ -612,3 +612,11 @@ html body.dark .sb-note-ic{font-size:16px;}
 html body.dark .sb-note .sb-btn{background:#3A3424;box-shadow:none;color:#E9CB85;border:1px solid rgba(233,203,133,.35);}
 html body.dark textarea.sb-note-ta{flex:1;min-height:22px;border:none !important;background:transparent !important;box-shadow:none !important;color:#E9CB85 !important;font:600 13.5px Inter,sans-serif;resize:vertical;outline:none;}
 html body.dark textarea.sb-note-ta::placeholder{color:rgba(233,203,133,.55);}
+/* Перетаскивание ученика между группами */
+html body.dark.sb-dragmode{user-select:none;-webkit-user-select:none;cursor:grabbing;}
+html body.dark .sb-ghost{position:fixed !important;z-index:99999;pointer-events:none;opacity:.94;transform:rotate(1.5deg) scale(1.03);background:var(--bg) !important;box-shadow:0 16px 34px rgba(0,0,0,.6) !important;border-radius:12px;}
+html body.dark .sb-drop{border-radius:14px;outline:1px dashed rgba(108,145,166,.45);outline-offset:-2px;transition:background .15s,outline-color .15s;padding-bottom:4px;}
+html body.dark .sb-drop.sb-over{background:rgba(108,145,166,.16);outline:1.5px solid #6C91A6;}
+html body.dark .sb-nodrop{opacity:.35;}
+html body.dark .sb-ph{padding:12px;text-align:center;font-size:12px;color:var(--muted);}
+html body.dark #studentListWrap .student-item{touch-action:pan-y;}
