@@ -591,3 +591,24 @@ html body.dark .apt-bk.in{background:linear-gradient(180deg,#22313a 0%,#3a5260 7
 html body.dark .apt-bk.lo{background:linear-gradient(180deg,#3d5a6b 0%,#6C91A6 75%,#4f7184 100%);box-shadow:inset 0 -6px 0 #7aa0b4,0 3px 5px rgba(0,0,0,.7);}
 html body.dark .apt-bk.hi{background:linear-gradient(180deg,#6b3420 0%,#AF5F3D 75%,#8a4a30 100%);box-shadow:inset 0 -6px 0 #c06d4b,0 3px 5px rgba(0,0,0,.7);}
 html body.dark .apt-piano-hint{margin-top:8px;font-size:11.5px;color:var(--muted);}
+/* ================= Список по группам, «вернуться», «Личное» (16.12) ================= */
+html body.dark .sb-group{margin-bottom:4px;}
+html body.dark .sb-personal{margin-top:16px;}
+html body.dark .sb-head{display:flex;align-items:center;gap:6px;width:100%;border:none;background:none;padding:10px 8px 5px;font:800 10.5px Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-align:left;}
+html body.dark .sb-head:hover{color:var(--text);}
+html body.dark .sb-n{opacity:.6;}
+html body.dark .sb-caret{margin-left:auto;font-size:11px;}
+html body.dark .sb-today .sb-head{color:var(--terracotta-dark);}
+html body.dark .sb-body{display:flex;flex-direction:column;gap:6px;}
+html body.dark .sb-group.closed .sb-body{display:none;}
+html body.dark .student-item > div:nth-child(2){flex:1;min-width:0;}
+html body.dark .sb-flag{width:10px;height:10px;border-radius:50%;background:#E0B04F;flex:none;margin-left:auto;box-shadow:0 0 0 3px rgba(224,176,79,.18);}
+html body.dark .sb-flag + .aps-marks{margin-left:6px;}
+html body.dark .sb-actions{display:flex;gap:8px;}
+html body.dark .sb-btn{border:none;border-radius:999px;padding:8px 14px;background:var(--bg);box-shadow:var(--raised-sm);font:700 13px Inter,sans-serif;color:var(--text);cursor:pointer;white-space:nowrap;}
+html body.dark .sb-btn.on{color:#E0B04F;box-shadow:var(--inset-sm);}
+html body.dark .sb-note{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:14px;border-radius:14px;background:#3A3424;color:#E9CB85;}
+html body.dark .sb-note-ic{font-size:16px;}
+html body.dark .sb-note .sb-btn{background:#3A3424;box-shadow:none;color:#E9CB85;border:1px solid rgba(233,203,133,.35);}
+html body.dark textarea.sb-note-ta{flex:1;min-height:22px;border:none !important;background:transparent !important;box-shadow:none !important;color:#E9CB85 !important;font:600 13.5px Inter,sans-serif;resize:vertical;outline:none;}
+html body.dark textarea.sb-note-ta::placeholder{color:rgba(233,203,133,.55);}
