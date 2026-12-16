@@ -59,6 +59,20 @@ async function ensureCols() {
   await query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS free_welcome_text TEXT`, []);
 }
 
+// Человек с бесплатным доступом мог раньше начать запись на пробный и не оплатить
+// (так Евгения нажимала Start). Закрываем такие брони: бот больше не шлёт ему
+// напоминаний об оплате, а сама запись удаляется из календаря. Уроки студии ЛЗ не трогаем.
+async function closeUnpaid(tgId) {
+  if (!tgId) return 0;
+  const b = await query(
+    `UPDATE bot_bookings SET abandoned_notified = true, drip_24h_sent = true, drip_48h_sent = true,
+            drip_72h_sent = true, drip_14d_sent = true, reminded_6h_at = COALESCE(reminded_6h_at, now()), updated_at = now()
+      WHERE tg_id::text = $1 AND status = 'pending_payment' RETURNING calendar_event_id`, [String(tgId)]);
+  const ids = b.rows.map((r) => r.calendar_event_id).filter(Boolean);
+  if (ids.length) await query(`DELETE FROM calendar_events WHERE id = ANY($1::text[]) AND source <> 'studio'`, [ids]);
+  return b.rows.length;
+}
+
 async function sendWelcome(s) {
   if (!s.tg_id || s.free_welcome_at) return { sent: false };
   const r = await tgSend(String(s.tg_id), welcomeText(s, s.free_welcome_text));
@@ -80,6 +94,7 @@ async function resolvePending() {
     const busy = await query('SELECT id FROM students WHERE tg_id = $1', [s.u_tg]);
     if (busy.rows.length) continue;
     await query('UPDATE students SET tg_id = $1, telegram_chat_id = COALESCE(telegram_chat_id, $2) WHERE id = $3', [s.u_tg, String(s.u_tg), s.id]);
+    try { await closeUnpaid(s.u_tg); } catch (e) { console.error('free closeUnpaid:', e.message); }
   }
   const w = await query(`SELECT * FROM students WHERE free = true AND invite_username IS NOT NULL AND tg_id IS NOT NULL AND free_welcome_at IS NULL`, []);
   const out = [];
@@ -117,6 +132,7 @@ async function invite(b) {
       [id, name, randomUUID(), user, studio, text, u ? u.tg_id : null, u ? String(u.tg_id) : null]);
     s = r.rows[0];
   }
+  try { await closeUnpaid(s.tg_id); } catch (e) { console.error('free closeUnpaid:', e.message); }
   const w = s.tg_id ? await sendWelcome(s) : { sent: false, pending: true };
   return { status: 200, student: s, found: !!u, welcome: w };
 }
