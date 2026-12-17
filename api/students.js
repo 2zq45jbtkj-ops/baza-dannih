@@ -45,7 +45,21 @@ module.exports = async (req, res) => {
     res.setHeader('Access-Control-Allow-Headers', auth.CORS_HEADERS);
   }
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
-  if (!auth.requireTeacher(req, res)) return;
+  // 17.12 (Коля): кнопка «➕ Добавить ученика бесплатно» в боте (vocal-bot free_add.py).
+  // Бот шлёт X-Bot-Auth = sha256("baza-invite:" + токен бота) — оба проекта знают токен,
+  // новой переменной не нужно. Пускает ТОЛЬКО в POST ?invite=1, остальное — как было.
+  let botInvite = false;
+  try {
+    const iq = new URL(req.url, 'http://x').searchParams;
+    const bt = process.env.TELEGRAM_BOT_TOKEN;
+    const got = String((req.headers && req.headers['x-bot-auth']) || '');
+    if (bt && got && req.method === 'POST' && iq.get('invite')) {
+      const want = require('crypto').createHash('sha256').update('baza-invite:' + bt).digest('hex');
+      const A = Buffer.from(got), B = Buffer.from(want);
+      botInvite = A.length === B.length && require('crypto').timingSafeEqual(A, B);
+    }
+  } catch (e) { botInvite = false; }
+  if (!botInvite && !auth.requireTeacher(req, res)) return;
 
   try {
     // Объединение двух карточек (страница /merge.html): ?merge=preview|run
