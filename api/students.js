@@ -46,15 +46,14 @@ module.exports = async (req, res) => {
   }
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   // 17.12 (Коля): кнопка «➕ Добавить ученика бесплатно» в боте (vocal-bot free_add.py).
-  // Бот шлёт X-Bot-Auth = sha256("baza-invite:" + токен бота) — оба проекта знают токен,
-  // новой переменной не нужно. Пускает ТОЛЬКО в POST ?invite=1, остальное — как было.
+  // Бот шлёт X-Bot-Auth = FREE_INVITE_KEY (одна и та же env-переменная в vocal-bot и здесь).
+  // Пускает ТОЛЬКО в POST ?invite=1, остальное — как было. Нет переменной — не пускает.
   let botInvite = false;
   try {
     const iq = new URL(req.url, 'http://x').searchParams;
-    const bt = process.env.TELEGRAM_BOT_TOKEN;
-    const got = String((req.headers && req.headers['x-bot-auth']) || '');
-    if (bt && got && req.method === 'POST' && iq.get('invite')) {
-      const want = require('crypto').createHash('sha256').update('baza-invite:' + bt).digest('hex');
+    const want = String(process.env.FREE_INVITE_KEY || '').trim();
+    const got = String((req.headers && req.headers['x-bot-auth']) || '').trim();
+    if (want && got && req.method === 'POST' && iq.get('invite')) {
       const A = Buffer.from(got), B = Buffer.from(want);
       botInvite = A.length === B.length && require('crypto').timingSafeEqual(A, B);
     }
