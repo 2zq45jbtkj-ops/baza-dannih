@@ -302,6 +302,17 @@ function renderCalendarView(){
   calLoad().then(()=>{ paintCalendar(); calLzSync(false); });
 }
 
+// 17.12 (Николай): солнце и луна — как на его образце, цвета прежние (солнце жёлтое,
+// луна голубая, середина солнца светло-жёлтая, звёзды холодно-белые). Те же значки, что в приложении ДЗ и на странице-ссылке.
+// Утро — часы до 12:00, вечер — с 18:00.
+const CAL_DN_SUN = "M12.00 0.40 L13.98 3.32 L17.03 1.55 L17.55 5.04 L21.07 4.77 L20.02 8.14 L23.31 9.42 L20.90 12.00 L23.31 14.58 L20.02 15.86 L21.07 19.23 L17.55 18.96 L17.03 22.45 L13.98 20.68 L12.00 23.60 L10.02 20.68 L6.97 22.45 L6.45 18.96 L2.93 19.23 L3.98 15.86 L0.69 14.58 L3.10 12.00 L0.69 9.42 L3.98 8.14 L2.93 4.77 L6.45 5.04 L6.97 1.55 L10.02 3.32ZM19.2 12A7.2 7.2 0 1 0 4.8 12A7.2 7.2 0 1 0 19.2 12Z", CAL_DN_SUN_CORE = "M19.2 12A7.2 7.2 0 1 0 4.8 12A7.2 7.2 0 1 0 19.2 12Z", CAL_DN_MOON = "M15.2 5.0A7.5 7.5 0 1 0 17.6 15.6A6.2 6.2 0 1 1 15.2 5.0Z", CAL_DN_STARS = "M18.6 9.5Q19.18 11.82 21.5 12.4Q19.18 12.98 18.6 15.3Q18.020000000000003 12.98 15.700000000000001 12.4Q18.020000000000003 11.82 18.6 9.5ZM6.0 1.8Q6.36 3.24 7.8 3.6Q6.36 3.96 6.0 5.4Q5.64 3.96 4.2 3.6Q5.64 3.24 6.0 1.8ZM13.0 20.5Q13.3 21.7 14.5 22.0Q13.3 22.3 13.0 23.5Q12.7 22.3 11.5 22.0Q12.7 21.7 13.0 20.5Z";
+function calDnIcon(kind, px){
+  return `<svg class="cal-dn" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true" style="display:inline-block;flex:none;vertical-align:-${Math.round(px*0.14)}px">${kind === 'sun'
+    ? `<path fill="#FBE29A" d="${CAL_DN_SUN_CORE}"/><path fill="#F4C55B" fill-rule="evenodd" d="${CAL_DN_SUN}"/>`
+    : `<path fill="#AFC3E6" d="${CAL_DN_MOON}"/><path fill="#EEF4FF" d="${CAL_DN_STARS}"/>`}</svg>`;
+}
+function calDnKind(h){ return h < 12 ? 'sun' : h >= 18 ? 'moon' : ''; }
+
 function paintCalendar(){
   const main = document.getElementById('mainArea');
   if(!main || state.view !== 'calendar') return;
@@ -322,7 +333,8 @@ function paintCalendar(){
   for(let h = CAL_DAY_START; h < CAL_DAY_END; h++){
     const top = (h - CAL_DAY_START) * 60 * CAL_PX_PER_MIN;
     hourRows += `<div class="cal-hline" style="top:${top}px"></div>`;
-    hourLabels += `<div class="cal-hlabel" style="top:${top}px">${calHM(h*60)}</div>`;
+    const dk = calDnKind(h);
+    hourLabels += `<div class="cal-hlabel" style="top:${top}px;display:flex;align-items:center;gap:3px;white-space:nowrap">${dk ? calDnIcon(dk, 10) : ''}${calHM(h*60)}</div>`;
   }
 
   const columns = days.map((d, i) => {
@@ -394,6 +406,8 @@ function paintCalendar(){
             ${Object.values(CAL_SOURCES).map(s =>
               `<span class="cal-dot" style="--ev-color:${s.color}"></span>${calEsc(s.label)}`
             ).join('')}
+            <span style="margin-left:8px;display:inline-flex;align-items:center;gap:4px">${calDnIcon('sun', 13)}утро</span>
+            <span style="margin-left:6px;display:inline-flex;align-items:center;gap:4px">${calDnIcon('moon', 13)}вечер</span>
           </div>
           <button class="cal-btn cal-bell${calNotifyOn() ? ' active' : ''}" id="calBell"
                   title="${calNotifyOn()
