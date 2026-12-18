@@ -9,6 +9,29 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
+  // 18.12 (Коля): список учеников для разовой рассылки через бота — её шлёт
+  // your-vocal (api/broadcast.mjs), у базы ключа бота нет. Закрыто общим
+  // секретом BROADCAST_SECRET; без него ручка молчит (fail-closed).
+  if (req.method === 'GET' && new URL(req.url, 'http://x').searchParams.get('bcast') === '1') {
+    const want = process.env.BROADCAST_SECRET || '';
+    const got = String(req.headers['x-broadcast-secret'] || '');
+    const crypto = require('crypto');
+    if (!want || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) {
+      res.status(403).json({ ok: false }); return;
+    }
+    try {
+      const r = await query(
+        `SELECT DISTINCT ON (tg) name, tg FROM (
+           SELECT name, COALESCE(tg_id::text, NULLIF(telegram_chat_id, '')) AS tg, status FROM students
+         ) x WHERE tg ~ '^[0-9]+$' AND COALESCE(status, 'active') NOT IN ('archived') ORDER BY tg`, []);
+      res.status(200).json({ ok: true, students: r.rows });
+    } catch (e) {
+      console.error('student-public bcast:', e.message);
+      res.status(500).json({ ok: false });
+    }
+    return;
+  }
+
   // 18.12 (Коля): вход по Telegram без личной ссылки. Ученик (в т.ч. с
   // бесплатным доступом) открыл приложение кнопкой «Меню» бота — раньше он
   // попадал в тест-драйв. Подпись Telegram проверяет your-vocal (там ключ
