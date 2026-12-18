@@ -9,6 +9,34 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
+  // 18.12 (Коля): вход по Telegram без личной ссылки. Ученик (в т.ч. с
+  // бесплатным доступом) открыл приложение кнопкой «Меню» бота — раньше он
+  // попадал в тест-драйв. Подпись Telegram проверяет your-vocal (там ключ
+  // бота), здесь по проверенному tg id находим карточку и отдаём её код.
+  if (req.method === 'POST' && new URL(req.url, 'http://x').searchParams.get('tg') === '1') {
+    try {
+      let b = req.body;
+      if (!b || typeof b === 'string') { try { b = JSON.parse(b || '{}'); } catch (e) { b = {}; } }
+      const initData = String((b && b.initData) || '');
+      if (!initData || initData.length > 4096) { res.status(400).json({ ok: false }); return; }
+      const v = await fetch('https://your-vocal.vercel.app/api/whoami?id=1', { headers: { 'x-tg-init-data': initData } });
+      const vd = await v.json().catch(() => null);
+      const tgId = vd && vd.userId && /^\d+$/.test(String(vd.userId)) ? String(vd.userId) : '';
+      if (!tgId) { res.status(200).json({ ok: true, found: false }); return; }
+      const r = await query(
+        `SELECT telegram_token FROM students
+          WHERE (tg_id::text = $1 OR telegram_chat_id = $1) AND telegram_token IS NOT NULL
+            AND COALESCE(status, 'active') NOT IN ('archived')
+          ORDER BY (status = 'active') DESC, free DESC NULLS LAST LIMIT 1`, [tgId]);
+      const row = r.rows[0];
+      res.status(200).json(row ? { ok: true, found: true, token: row.telegram_token } : { ok: true, found: false });
+    } catch (e) {
+      console.error('student-public tg-login:', e.message);
+      res.status(500).json({ ok: false });
+    }
+    return;
+  }
+
   const token = (req.query && req.query.token) || new URL(req.url, 'http://x').searchParams.get('token');
   if (!token || !/^[0-9a-f-]{36}$/i.test(token)) {
     res.status(400).json({ error: 'invalid token' });
