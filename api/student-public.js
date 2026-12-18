@@ -32,6 +32,30 @@ module.exports = async (req, res) => {
     return;
   }
 
+  // 19.12 (Коля): чат ученика по коду — your-vocal шлёт ученику ответ Николая
+  // по ДЗ в бот, даже если ДЗ сдано со значка на экране (без Telegram).
+  // Закрыто тем же BROADCAST_SECRET (fail-closed).
+  if (req.method === 'GET' && new URL(req.url, 'http://x').searchParams.get('tgfor') === '1') {
+    const want = process.env.BROADCAST_SECRET || '';
+    const got = String(req.headers['x-broadcast-secret'] || '');
+    const crypto = require('crypto');
+    if (!want || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) {
+      res.status(403).json({ ok: false }); return;
+    }
+    const tok = String(new URL(req.url, 'http://x').searchParams.get('token') || '');
+    if (!/^[0-9a-f-]{36}$/i.test(tok)) { res.status(400).json({ ok: false }); return; }
+    try {
+      const r = await query(
+        `SELECT COALESCE(tg_id::text, NULLIF(telegram_chat_id, '')) AS tg FROM students WHERE telegram_token = $1 LIMIT 1`, [tok]);
+      const tg = r.rows[0] && r.rows[0].tg;
+      res.status(200).json({ ok: true, tg: tg && /^[0-9]+$/.test(tg) ? tg : '' });
+    } catch (e) {
+      console.error('student-public tgfor:', e.message);
+      res.status(500).json({ ok: false });
+    }
+    return;
+  }
+
   // 18.12 (Коля): вход по Telegram без личной ссылки. Ученик (в т.ч. с
   // бесплатным доступом) открыл приложение кнопкой «Меню» бота — раньше он
   // попадал в тест-драйв. Подпись Telegram проверяет your-vocal (там ключ
