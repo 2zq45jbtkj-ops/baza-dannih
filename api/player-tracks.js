@@ -384,13 +384,15 @@ module.exports = async (req, res) => {
         const own = await query('SELECT student_id, added_by FROM player_tracks WHERE id = $1', [id]);
         if (!own.rows.length || own.rows[0].student_id !== sessP.studentId) { res.status(403).json({ error: 'not your song' }); return; }
         const allowed = own.rows[0].added_by === 'student'
-          ? ['appHidden', 'title', 'artist', 'voice', 'music', 'peaks', 'peaksVoice', 'peaksMusic', 'fromApp']
+          ? ['appHidden', 'title', 'artist', 'voice', 'music', 'peaks', 'peaksVoice', 'peaksMusic', 'fromApp', 'lyrics']
           // 20.11 (Николай): у треков от преподавателя ученик тоже может
           // поправить название и исполнителя — песня всё равно только его
           : ['appHidden', 'title', 'artist'];
         // «Исправить тап» в караоке (20.11): время строк ученик правит у любой
         // своей песни — и у той, что добавил Николай
         allowed.push('lyricTimes');
+        // 19.12 (Николай): текст песни ученик правит у любой своей песни — и у добавленной Николаем
+        if (allowed.indexOf('lyrics') === -1) allowed.push('lyrics');
         const nb = {};
         allowed.forEach(k => { if (Object.prototype.hasOwnProperty.call(b, k)) nb[k] = b[k]; });
         b = nb;
@@ -482,9 +484,17 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === 'DELETE') {
-      if (!auth.requireTeacher(req, res)) return;
       const id = (req.query && req.query.id) || url.searchParams.get('id');
       if (!id) { res.status(400).json({ error: 'id required' }); return; }
+      // 19.12 (Николай): ученик удаляет свою песню сам (кнопка с двойным подтверждением).
+      // Песни, которые добавил Николай, ученик только убирает из приложения (appHidden) —
+      // в базе они остаются, как решили 20.11.
+      const sessD = auth.readStudentSession(req);
+      if (sessD) {
+        const own = await query('SELECT student_id, added_by FROM player_tracks WHERE id = $1', [id]);
+        if (!own.rows.length || own.rows[0].student_id !== sessD.studentId) { res.status(403).json({ error: 'not your song' }); return; }
+        if (own.rows[0].added_by !== 'student') { res.status(403).json({ error: 'teacher song' }); return; }
+      } else if (!auth.requireTeacher(req, res)) return;
       await query('DELETE FROM player_tracks WHERE id = $1', [id]);
       res.status(200).json({ ok: true });
       return;
